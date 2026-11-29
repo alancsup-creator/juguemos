@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mesa de Juegos</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#3b2a1a">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#f4f1ea;--fg:#1b1b1b;--pan:#fff;--mut:#666;--acc:#8a5a2b;--bd:#d8d3c6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17130f;--fg:#eee;--pan:#241d16;--mut:#b3a796;--acc:#d9a35f;--bd:#43372a}}
+body{margin:0;padding:12px;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}
+h1{font-size:22px;margin:0 0 10px}h2{font-size:19px;margin:8px 0}
+.pan{background:var(--pan);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+input,select,button{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--bd);background:var(--pan);color:var(--fg);margin:3px 0}
+button{background:var(--acc);color:#fff;border:0;font-weight:600;cursor:pointer}button.sec{background:var(--pan);color:var(--fg);border:1px solid var(--bd)}
+button:disabled{opacity:.5}.big{font-size:18px;padding:16px 18px;margin:4px;min-width:140px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.mut{color:var(--mut);font-size:14px}.me{outline:3px solid var(--acc)}
+.banner{font-weight:600}.banner.go,.win{background:var(--acc);color:#fff}.win{text-align:center;font-size:19px;font-weight:700}.bad{background:#b3261e;color:#fff}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#222;color:#fff;padding:10px 14px;border-radius:10px;display:none;z-index:9;max-width:90%}
+.bar{height:8px;background:var(--bd);border-radius:4px;overflow:hidden;margin:6px 0}.bar>div{height:100%;background:var(--acc)}
+.bd{--n:8;--bs:min(94vw,440px);width:var(--bs);height:var(--bs);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);margin:8px auto;border:3px solid #5b3d1c;border-radius:4px;user-select:none;touch-action:manipulation}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:calc(var(--bs)/8*.8);line-height:1}
+.sq.lt{background:#f0d9b5}.sq.dk{background:#b58863}.sq.sel{background:#f6f669!important}.sq.lm::after{content:"";position:absolute;inset:0;background:rgba(255,235,59,.38)}
+.sq.ck{background:radial-gradient(#ff5252,#b58863 72%)!important}.sq.mk{box-shadow:inset 0 0 0 4px #00c853}
+.pc{position:relative;z-index:1}.pc.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000}.pc.b{color:#161616;text-shadow:0 0 1px #fff}
+.dot{position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(0,0,0,.3);z-index:2;pointer-events:none}.dot.cap{width:88%;height:88%;background:none;border:4px solid rgba(220,40,40,.65)}
+.cn{position:absolute;font-size:calc(var(--bs)/8*.19);font-weight:700;opacity:.75;pointer-events:none;color:#3b2a1a}.cn.r{left:2px;top:1px}.cn.f{right:3px;bottom:0}
+.dp{width:78%;height:78%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:calc(var(--bs)/8*.45);box-shadow:0 2px 4px rgba(0,0,0,.5),inset 0 0 0 3px rgba(0,0,0,.18);position:relative;z-index:1}
+.dp.w{background:radial-gradient(circle at 35% 30%,#fff,#d9d2c3);color:#b8860b}.dp.b{background:radial-gradient(circle at 35% 30%,#555,#111);color:#f4c542}.dp.mv{box-shadow:0 0 0 3px #43a047,0 2px 4px rgba(0,0,0,.5)}
+.pl b{font-size:15px}.cp{font-size:20px;letter-spacing:-3px;margin-left:8px}.cp.b{color:#161616}.cp.w{color:#fff;text-shadow:0 0 1px #000,0 0 2px #000}
+.lt p{margin:6px 0}.lt ul{margin:6px 0;padding-left:20px}.dim{opacity:.55}
+.bg{--w:min(96vw,520px);--cw:calc(var(--w)/13);width:var(--w);margin:6px auto;background:#2f5d3a;border:4px solid #5b3d1c;border-radius:6px;display:grid;grid-template-columns:repeat(13,1fr);user-select:none}
+.pt{position:relative;height:calc(var(--cw)*5.4);display:flex;flex-direction:column;align-items:center;cursor:pointer}.pt.bt,.barc.bt{flex-direction:column-reverse}
+.pt::before{content:"";position:absolute;inset:0;clip-path:polygon(0 0,100% 0,50% 96%);background:#d9b382}.pt.b::before{background:#8a5a2b}.pt.bt::before{clip-path:polygon(0 100%,100% 100%,50% 4%)}
+.ck{position:relative;z-index:1;width:calc(var(--cw)*.9);height:calc(var(--cw)*.9);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cw)*.5);font-style:normal;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.6)}
+.ck.w{background:radial-gradient(circle at 35% 30%,#fff,#cfc7b5);color:#333}.ck.b{background:radial-gradient(circle at 35% 30%,#666,#111);color:#fff}
+.pt.sel{background:rgba(255,235,59,.4)}.pt.dst{background:rgba(76,175,80,.45)}.pt.mk{outline:3px solid #00e676;outline-offset:-3px}.pt.can .ck:last-of-type,.barc.can .ck:last-of-type{box-shadow:0 0 0 3px #ffd400}
+.pn{position:absolute;z-index:2;font-size:calc(var(--cw)*.3);font-style:normal;opacity:.8;color:#fff;pointer-events:none;left:0;right:0;text-align:center}.pt.tp .pn{top:-1px}.pt.bt .pn{bottom:-1px}
+.barc{background:#3b2a1a;display:flex;flex-direction:column;align-items:center;height:calc(var(--cw)*5.4);cursor:pointer}.barc.sel{background:#6b5a1a}
+.bginfo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:center;margin:4px 0}.die{font-size:44px;line-height:1}.die.used{opacity:.25}
+.lb{--s:min(96vw,480px);width:var(--s);height:var(--s);display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr);margin:8px auto;border:3px solid #333;background:#fff;user-select:none}
+.lc{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;border:1px solid rgba(0,0,0,.14);font-size:calc(var(--s)/15*.62);color:#555}
+.lc.slot{background-image:radial-gradient(circle,#fff 56%,transparent 58%)}
+.lp{display:block;width:76%;height:76%;border-radius:50%;border:2px solid rgba(0,0,0,.6);box-shadow:0 2px 3px rgba(0,0,0,.5)}.lp.s{width:46%;height:46%;border-width:1px}
+.lp.mv{animation:pl .7s infinite alternate;box-shadow:0 0 0 3px #fff,0 0 0 5px #111;cursor:pointer}
+.nbd{--s:min(96vw,520px);width:var(--s);height:var(--s);display:grid;grid-template-columns:repeat(11,1fr);grid-template-rows:repeat(11,1fr);margin:6px auto;border:3px solid #1b5e3b;background:#cfe8d5;font-size:calc(var(--s)/11*.26);user-select:none}
+.nq{position:relative;border:1px solid rgba(0,0,0,.35);background:#f6faf3;color:#222;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;font-weight:700;line-height:1.05;text-align:center}
+.nq.mt{opacity:.5}.nq.info{box-shadow:inset 0 0 0 3px #ffd400}
+.nb{position:absolute;display:flex;align-items:center;justify-content:center;gap:1px}.nb.t{left:0;right:0;bottom:0;height:30%}.nb.b{left:0;right:0;top:0;height:30%}.nb.l{top:0;bottom:0;right:0;width:30%;flex-direction:column}.nb.r{top:0;bottom:0;left:0;width:30%;flex-direction:column}
+.nb u{display:block;width:30%;aspect-ratio:1;background:#2e7d32;border:1px solid #fff;text-decoration:none}.nb u.H{width:70%;aspect-ratio:auto;height:60%;background:#c62828}
+.ntk{display:inline-block;width:32%;aspect-ratio:1;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,.6);margin:1px;z-index:2}
+.nbc{grid-row:2/11;grid-column:2/11;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px;color:#1b5e3b;font-size:calc(var(--s)/11*.34)}
+.nbc b.tt{font-size:calc(var(--s)/11*.8);letter-spacing:2px}.nbc .die{font-size:calc(var(--s)/11*1.1)}
+.nbtn button{margin:2px}.pan.bad button{background:#fff;color:#b3261e}.pan.bad button.sec{background:transparent;color:#fff;border:1px solid #fff}
+.chip{display:inline-block;padding:2px 8px;border-radius:12px;border:1px solid var(--bd);font-size:13px;margin:2px;background:var(--pan)}.chip.on{background:var(--acc);color:#fff}
+.bdw{position:relative;width:min(94vw,440px);margin:0 auto}
+.promo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(25,20,14,.94);border:2px solid #d9a35f;border-radius:14px;padding:12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;z-index:10;box-shadow:0 10px 30px rgba(0,0,0,.6);max-width:92%}
+.promo>div{width:100%;text-align:center;color:#fff;font-weight:700}.promo button{font-size:46px;line-height:1;padding:4px 10px;background:#d9c9a3;color:#111;border:2px solid #fff;border-radius:10px}
+.promo button.w{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 4px #000;background:#8a6a3b}.promo button.x{font-size:18px;background:transparent;color:#fff;border:1px solid #fff;align-self:center}
+.dwrap{display:inline-block;perspective:560px;margin:8px 10px}.dtilt{display:block;transform-style:preserve-3d;transform:rotateX(-20deg) rotateY(-24deg)}
+.d3{--h:calc(var(--sz)/2);display:block;position:relative;width:var(--sz);height:var(--sz);transform-style:preserve-3d}
+.d3 .f{position:absolute;inset:0;border-radius:17%;background:linear-gradient(135deg,#fffef8,#d9d3c2);box-shadow:inset 0 0 calc(var(--sz)*.14) rgba(0,0,0,.28);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:15%;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.d3 .f i{width:80%;height:80%;margin:auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#555,#000);box-shadow:inset 0 1px 1px rgba(255,255,255,.2)}
+.f1{transform:translateZ(var(--h))}.f2{transform:rotateY(90deg) translateZ(var(--h))}.f3{transform:rotateX(90deg) translateZ(var(--h))}.f4{transform:rotateX(-90deg) translateZ(var(--h))}.f5{transform:rotateY(-90deg) translateZ(var(--h))}.f6{transform:rotateY(180deg) translateZ(var(--h))}
+.dwrap.used{opacity:.32}.dwrap::after{content:"";display:block;height:calc(var(--sz)*.14);margin:calc(var(--sz)*.08) 8% 0;border-radius:50%;background:radial-gradient(rgba(0,0,0,.32),transparent 70%)}
+.lp{box-sizing:border-box;position:relative;z-index:1}
+.lc.star::before{content:"★";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--s)/15*1.05);line-height:1;color:rgba(70,70,70,.5);z-index:0}
+.lc.star .lp{width:58%;height:58%}
+.lc .lp.s{width:calc(50% - 2px);height:auto;aspect-ratio:1;margin:1px 0}
+.lc.star .lp.s{width:calc(42% - 1px)}
+.lc.fin{padding:3px;gap:2px}.lc.fin .lp,.lc.fin .lp.s{width:calc(50% - 2px);height:auto;aspect-ratio:1;margin:0}
+.nbd{position:relative}.ntl{position:absolute;inset:0;pointer-events:none;z-index:6}
+.ntl .ntk{position:absolute;display:flex;align-items:center;justify-content:center;width:calc(var(--s)/11*.34);height:calc(var(--s)/11*.34);aspect-ratio:auto;margin:0;border:2px solid #fff;box-sizing:border-box;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.7);color:#fff;font-style:normal;font-weight:800;font-size:calc(var(--s)/11*.22);text-shadow:0 1px 1px rgba(0,0,0,.6)}
+</style></head><body>
+<h1>♟️ Mesa de Juegos</h1>
+<div id="app"></div><div id="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// Pegá acá la configuración de Firebase (solo hace falta para el modo online)
+const FIREBASE_CONFIG={apiKey:"PEGA_AQUI",authDomain:"PEGA_AQUI",projectId:"PEGA_AQUI",appId:"PEGA_AQUI"};
+const $=s=>document.querySelector(s),clone=o=>JSON.parse(JSON.stringify(o));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ============================ AJEDREZ ============================ */
+const START="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const SQ=s=>(8-+s[1])*8+"abcdefgh".indexOf(s[0]),SN=i=>"abcdefgh"[i&7]+(8-(i>>3));
+const cc=p=>p?(p<"a"?"w":"b"):null,PCH={K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"};
+const KN=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]],KGD=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]],ORT=[[-1,0],[1,0],[0,-1],[0,1]],DIA=[[-1,-1],[-1,1],[1,-1],[1,1]];
+function fromFen(f){const[pp,tn,ca,ep,hm,fm]=f.split(" "),bd=[];for(const ch of pp.replace(/\//g,"")){if(/\d/.test(ch))for(let k=0;k<+ch;k++)bd.push("");else bd.push(ch)}
+  return{bd,turn:tn,cast:ca==="-"?"":ca,ep:ep==="-"?-1:SQ(ep),half:+(hm||0),full:+(fm||1)}}
+function attacked(bd,sq,by){const r=sq>>3,c=sq&7,P=by==="w",at=(rr,c2,ch)=>rr>=0&&rr<8&&c2>=0&&c2<8&&bd[rr*8+c2]===ch;
+  for(const dc of[-1,1])if(at(r+(P?1:-1),c+dc,P?"P":"p"))return true;
+  for(const[dr,dc]of KN)if(at(r+dr,c+dc,P?"N":"n"))return true;
+  for(const[dr,dc]of KGD)if(at(r+dr,c+dc,P?"K":"k"))return true;
+  for(const[ds,A,Bq]of[[ORT,"R","Q"],[DIA,"B","Q"]])for(const[dr,dc]of ds){let rr=r+dr,c2=c+dc;while(rr>=0&&rr<8&&c2>=0&&c2<8){const q=bd[rr*8+c2];if(q){if(q===(P?A:A.toLowerCase())||q===(P?Bq:Bq.toLowerCase()))return true;break}rr+=dr;c2+=dc}}
+  return false}
+function pseudo(g){const bd=g.bd,me=g.turn,en=me==="w"?"b":"w",out=[];
+  for(let i=0;i<64;i++){const p=bd[i];if(!p||cc(p)!==me)continue;const t=p.toUpperCase(),r=i>>3,c=i&7;
+    if(t==="P"){const d=me==="w"?-1:1,sr=me==="w"?6:1,lr=me==="w"?0:7,r1=r+d;
+      const push=(to,x)=>{if((to>>3)===lr)for(const pr of"QRBN")out.push({f:i,t:to,pr});else out.push(Object.assign({f:i,t:to},x))};
+      if(r1>=0&&r1<8){if(!bd[r1*8+c]){push(r1*8+c);if(r===sr&&!bd[(r+2*d)*8+c])out.push({f:i,t:(r+2*d)*8+c,dp:1})}
+        for(const dc of[-1,1]){const c2=c+dc;if(c2<0||c2>7)continue;const to=r1*8+c2,q=bd[to];if(q&&cc(q)===en)push(to);else if(!q&&to===g.ep)out.push({f:i,t:to,ep:1})}}
+    }else if(t==="N"||t==="K"){for(const[dr,dc]of(t==="N"?KN:KGD)){const rr=r+dr,c2=c+dc;if(rr<0||rr>7||c2<0||c2>7)continue;const q=bd[rr*8+c2];if(!q||cc(q)!==me)out.push({f:i,t:rr*8+c2})}
+      if(t==="K"){const h=me==="w"?60:4,k=me==="w"?"K":"k",q=me==="w"?"Q":"q",R=me==="w"?"R":"r";
+        if(i===h&&!attacked(bd,h,en)){
+          if(g.cast.includes(k)&&!bd[h+1]&&!bd[h+2]&&bd[h+3]===R&&!attacked(bd,h+1,en)&&!attacked(bd,h+2,en))out.push({f:i,t:h+2,cs:"K"});
+          if(g.cast.includes(q)&&!bd[h-1]&&!bd[h-2]&&!bd[h-3]&&bd[h-4]===R&&!attacked(bd,h-1,en)&&!attacked(bd,h-2,en))out.push({f:i,t:h-2,cs:"Q"})}}
+    }else{for(const[dr,dc]of(t==="R"?ORT:t==="B"?DIA:ORT.concat(DIA))){let rr=r+dr,c2=c+dc;while(rr>=0&&rr<8&&c2>=0&&c2<8){const q=bd[rr*8+c2];if(!q)out.push({f:i,t:rr*8+c2});else{if(cc(q)===en)out.push({f:i,t:rr*8+c2});break}rr+=dr;c2+=dc}}}}
+  return out}
+function apply(g,m){const bd=g.bd,p=bd[m.f],me=g.turn;let cap=bd[m.t];
+  if(m.ep){const x=m.t+(me==="w"?8:-8);cap=bd[x];bd[x]=""}
+  bd[m.t]=m.pr?(me==="w"?m.pr:m.pr.toLowerCase()):p;bd[m.f]="";
+  if(m.cs){const rf=m.cs==="K"?m.f+3:m.f-4,rt=m.cs==="K"?m.f+1:m.f-1;bd[rt]=bd[rf];bd[rf]=""}
+  let c=g.cast;if(p==="K"){c=c.replace("K","").replace("Q","")}if(p==="k"){c=c.replace("k","").replace("q","")}
+  for(const[s,ch]of[[63,"K"],[56,"Q"],[7,"k"],[0,"q"]])if(m.f===s||m.t===s)c=c.replace(ch,"");
+  g.cast=c;g.ep=m.dp?(m.f+m.t)/2:-1;g.half=(p.toUpperCase()==="P"||cap)?0:g.half+1;if(me==="b")g.full++;g.turn=me==="w"?"b":"w";return cap}
+const kingSq=(bd,c)=>bd.indexOf(c==="w"?"K":"k"),inCheck=(bd,c)=>attacked(bd,kingSq(bd,c),c==="w"?"b":"w");
+function legal(g){const me=g.turn,res=[];for(const m of pseudo(g)){const h={...g,bd:g.bd.slice()};apply(h,m);if(!inCheck(h.bd,me))res.push(m)}return res}
+function perft(g,d){if(d===0)return 1;let n=0;for(const m of legal(g)){const h={...g,bd:g.bd.slice()};apply(h,m);n+=d===1?1:perft(h,d-1)}return n}
+const posKey=g=>g.bd.map(x=>x||".").join("")+g.turn+g.cast+g.ep;
+const insuf=bd=>{const ps=bd.filter(x=>x&&x.toUpperCase()!=="K");return !ps.length||(ps.length===1&&/[BNbn]/.test(ps[0]))};
+function chessState(pl,fen){const g=fromFen(fen||START);g.players=pl;g.hist=[posKey(g)];g.moves=[];g.cap={w:[],b:[]};g.over=null;g.offer=null;g.check=inCheck(g.bd,g.turn);g.last=null;g.lastMove=null;return g}
+function chessMove(g,m){const p=g.bd[m.f],mover=g.turn,cap=apply(g,m);if(cap)g.cap[mover].push(cap);g.lastMove=m;g.last=[m.f,m.t];g.offer=null;
+  g.hist.push(posKey(g));const L=legal(g);g.check=inCheck(g.bd,g.turn);
+  g.moves.push((m.cs?(m.cs==="K"?"O-O":"O-O-O"):(p.toUpperCase()==="P"?"":p.toUpperCase())+SN(m.f)+(cap?"x":"-")+SN(m.t)+(m.pr?"="+m.pr:""))+(g.check?(L.length?"+":"#"):""));
+  if(!L.length)g.over={w:g.check?mover:"d",why:g.check?"jaque mate":"ahogado"};
+  else if(insuf(g.bd))g.over={w:"d",why:"material insuficiente"};
+  else if(g.half>=100)g.over={w:"d",why:"la regla de las 50 jugadas"};
+  else if(g.hist.filter(x=>x===g.hist[g.hist.length-1]).length>=3)g.over={w:"d",why:"repetición de posición"}}
+function chessAct(g,me,a,p){if(g.over)return"La partida terminó";const wi=g.players.findIndex(x=>x.id===me);if(wi<0)return"No sos parte de esta partida";
+  if(a==="resign"){g.over={w:wi===0?"b":"w",why:"abandono"};return}
+  if(a==="draw"){if(p==="offer"){g.offer=me;return}if(p==="decline"){g.offer=null;return}if((p==="accept"&&g.offer&&g.offer!==me)||p==="force"){g.over={w:"d",why:"acuerdo"};return}return"No hay una oferta de tablas"}
+  if(a!=="move")return"Acción inválida";if((g.turn==="w"?0:1)!==wi)return"No es tu turno";
+  const L=legal(g),m=L.find(x=>x.f===p.f&&x.t===p.t&&(!x.pr||x.pr===p.pr));
+  if(!m)return L.some(x=>x.f===p.f&&x.t===p.t&&x.pr)?"Elegí la pieza de coronación":"Movimiento ilegal";chessMove(g,m)}
+function chessUI(U,a,p,g,me){if(g.over)return;const mine=g.players[g.turn==="w"?0:1].id===me;if(!mine)return;
+  if(a==="u_prx"){U.pm=null;return}if(a==="u_pr"){const pm=U.pm;U.pm=null;if(pm)return{go:["move",{f:pm.f,t:pm.t,pr:p}]};return}
+  const L=legal(g);
+  if(U.from!=null){const ms=L.filter(m=>m.f===U.from&&m.t===p);if(ms.length){if(ms[0].pr){U.pm={f:U.from,t:p};U.from=null;return}const f=U.from;U.from=null;return{go:["move",{f,t:p}]}}}
+  U.from=(g.bd[p]&&cc(g.bd[p])===g.turn&&L.some(m=>m.f===p))?p:null}
+function chessBoard(g,U,o){o=o||{};const flip=!!o.flip,sel=U.from,L=o.interactive===false?[]:legal(g),tg=sel!=null?L.filter(m=>m.f===sel).map(m=>m.t):[],mk=o.marks||[];let h=`<div class="bdw"><div class="bd">`;
+  for(let k=0;k<64;k++){const i=flip?63-k:k,r=i>>3,c=i&7,p=g.bd[i],dk=(r+c)%2===1,showR=flip?c===7:c===0,showF=flip?r===0:r===7;
+    h+=`<div class="sq ${dk?"dk":"lt"} ${sel===i?"sel":""} ${g.last&&(g.last[0]===i||g.last[1]===i)?"lm":""} ${g.check&&p===(g.turn==="w"?"K":"k")?"ck":""} ${mk.includes(i)?"mk":""}" data-a="u_sq" data-p="${i}">`
+      +(p?`<span class="pc ${cc(p)}">${PCH[p.toUpperCase()]}\uFE0E</span>`:"")+(tg.includes(i)?`<i class="dot${p||L.some(m=>m.f===sel&&m.t===i&&m.ep)?" cap":""}"></i>`:"")
+      +(showR?`<b class="cn r">${8-r}</b>`:"")+(showF?`<b class="cn f">${"abcdefgh"[c]}</b>`:"")+`</div>`}
+  h+=`</div>`;if(U.pm){const wc=g.turn==="w"?"w":"";h+=`<div class="promo"><div>Coronación: elegí la pieza</div>${["Q","R","B","N"].map(x=>`<button class="${wc}" data-a="u_pr" data-p='"${x}"'>${PCH[x]}\uFE0E</button>`).join("")}<button class="x" data-a="u_prx">Cancelar</button></div>`}return h+`</div>`}
+
+/* ============================ DAMAS (españolas) ============================ */
+const dcol=p=>p?(p.toLowerCase()==="w"?"w":"b"):null,inb=(r,c)=>r>=0&&r<8&&c>=0&&c<8,DD=[[-1,-1],[-1,1],[1,-1],[1,1]];
+const D0=[".b.b.b.b","b.b.b.b.",".b.b.b.b","........","........","w.w.w.w.",".w.w.w.w","w.w.w.w."];
+function dState(pl,rows,turn){const bd=[];for(const row of rows)for(const ch of row)bd.push(ch==="."?"":ch);const g={players:pl,bd,turn:turn||"w",kq:0,hist:[],over:null,moves:[],offer:null,last:null,cap:{w:0,b:0},lastMove:null};g.hist=[dKey(g)];return g}
+const dKey=g=>g.bd.map(x=>x||".").join("")+g.turn;
+function dCaps(bd,i,color,king){const b2=bd.slice();b2[i]="";const fw=color==="w"?-1:1;
+  const dfs=(pos,done,path,cp)=>{const out=[];
+    for(const[dr,dc]of DD){if(!king&&dr!==fw)continue;let r=(pos>>3)+dr,c=(pos&7)+dc;
+      if(king)while(inb(r,c)&&!b2[r*8+c]){r+=dr;c+=dc}
+      if(!inb(r,c))continue;const ei=r*8+c,e=b2[ei];if(!e||dcol(e)===color||done.includes(ei))continue;
+      const lands=[];let lr=r+dr,lc=c+dc;
+      if(king){while(inb(lr,lc)&&!b2[lr*8+lc]){lands.push(lr*8+lc);lr+=dr;lc+=dc}}else if(inb(lr,lc)&&!b2[lr*8+lc])lands.push(lr*8+lc);
+      if(!lands.length)continue;
+      const nd=done.concat(ei),promo=!king&&(lands[0]>>3)===(color==="w"?0:7),cont=[],term=[];
+      for(const L of lands){const subs=promo?[]:dfs(L,nd,path.concat(L),cp.concat(ei));if(subs.length)cont.push(...subs);else term.push({path:path.concat(L),cp:cp.concat(ei)})}
+      out.push(...(cont.length?cont:term))}
+    return out};
+  return dfs(i,[],[i],[])}
+function dLegal(g){const bd=g.bd,c=g.turn,caps=[],quiet=[],fw=c==="w"?-1:1;
+  for(let i=0;i<64;i++){const p=bd[i];if(!p||dcol(p)!==c)continue;const K=p===p.toUpperCase();caps.push(...dCaps(bd,i,c,K))}
+  if(caps.length){const mx=Math.max(...caps.map(s=>s.cp.length));return caps.filter(s=>s.cp.length===mx)}
+  for(let i=0;i<64;i++){const p=bd[i];if(!p||dcol(p)!==c)continue;const K=p===p.toUpperCase();
+    for(const[dr,dc]of DD){if(!K&&dr!==fw)continue;let r=(i>>3)+dr,cl=(i&7)+dc;while(inb(r,cl)&&!bd[r*8+cl]){quiet.push({path:[i,r*8+cl],cp:[]});if(!K)break;r+=dr;cl+=dc}}}
+  return quiet}
+function dMove(g,m){const bd=g.bd,s=m.path[0],e=m.path[m.path.length-1],p=bd[s],mover=g.turn;bd[s]="";m.cp.forEach(x=>bd[x]="");let np=p;if(p==="w"&&(e>>3)===0)np="W";if(p==="b"&&(e>>3)===7)np="B";bd[e]=np;
+  g.cap[mover]+=m.cp.length;g.kq=(p===p.toUpperCase()&&!m.cp.length)?g.kq+1:0;g.turn=mover==="w"?"b":"w";g.lastMove=m;g.last=[s,e];g.offer=null;
+  g.moves.push(SN(s)+(m.cp.length?"x":"-")+m.path.slice(1).map(SN).join(m.cp.length?"x":"-"));
+  g.hist.push(dKey(g));const L=dLegal(g);
+  if(!L.length)g.over={w:mover,why:g.bd.some(x=>x&&dcol(x)===g.turn)?"bloqueo":"el rival se quedó sin piezas"};
+  else if(g.kq>=40)g.over={w:"d",why:"20 jugadas solo con damas sin capturar"};
+  else if(g.hist.filter(x=>x===g.hist[g.hist.length-1]).length>=3)g.over={w:"d",why:"repetición de posición"}}
+function dAct(g,me,a,p){if(g.over)return"La partida terminó";const wi=g.players.findIndex(x=>x.id===me);if(wi<0)return"No sos parte de esta partida";
+  if(a==="resign"){g.over={w:wi===0?"b":"w",why:"abandono"};return}
+  if(a==="draw"){if(p==="offer"){g.offer=me;return}if(p==="decline"){g.offer=null;return}if((p==="accept"&&g.offer&&g.offer!==me)||p==="force"){g.over={w:"d",why:"acuerdo"};return}return"No hay una oferta de tablas"}
+  if(a!=="move")return"Acción inválida";if((g.turn==="w"?0:1)!==wi)return"No es tu turno";
+  const m=dLegal(g).find(x=>x.path.length===p.path.length&&x.path.every((v,k)=>v===p.path[k]));if(!m)return"Movimiento ilegal (¿hay una captura obligatoria?)";dMove(g,m)}
+function dUI(U,a,p,g,me){if(g.over||g.players[g.turn==="w"?0:1].id!==me)return;const L=dLegal(g),pre=U.path||[];
+  if(pre.length){const cand=L.filter(m=>pre.every((x,k)=>m.path[k]===x)),nx=cand.filter(m=>m.path[pre.length]===p);
+    if(nx.length){const np=pre.concat(p);if(nx.some(m=>m.path.length===np.length))return{go:["move",{path:np}]};U.path=np;return}}
+  U.path=L.some(m=>m.path[0]===p)?[p]:null}
+function dBoard(g,U,o){o=o||{};const flip=!!o.flip,pre=U.path||[],L=o.interactive===false?[]:dLegal(g),cand=pre.length?L.filter(m=>pre.every((x,k)=>m_(m,k)===x)):[],tg=cand.map(m=>m.path[pre.length]),mk=o.marks||[],mv=!pre.length?L.map(m=>m.path[0]):[];
+  function m_(m,k){return m.path[k]}
+  let h=`<div class="bd">`;
+  for(let k=0;k<64;k++){const i=flip?63-k:k,r=i>>3,c=i&7,p=g.bd[i],dk=(r+c)%2===1;
+    h+=`<div class="sq ${dk?"dk":"lt"} ${pre.includes(i)?"sel":""} ${g.last&&(g.last[0]===i||g.last[1]===i)?"lm":""} ${mk.includes(i)?"mk":""}" ${dk?`data-a="u_sq" data-p="${i}"`:""}>`
+      +(p?`<span class="dp ${dcol(p)} ${mv.includes(i)?"mv":""}">${p===p.toUpperCase()?"♛\uFE0E":""}</span>`:"")+(tg.includes(i)?`<i class="dot"></i>`:"")+`</div>`}
+  return h+`</div>`}
+
+/* ============================ VISTA COMÚN DE PARTIDA ============================ */
+const rtxt=g=>{const o=g.over;return o.w==="d"?"🤝 Tablas por "+o.why:"🏆 Ganan las "+(o.w==="w"?"blancas":"negras")+" ("+esc(g.players[o.w==="w"?0:1].name)+") por "+o.why};
+const capsHtml=(g,i)=>{const c=i===0?"w":"b";if(Array.isArray(g.cap[c]))return `<span class="cp ${i===0?"b":"w"}">${g.cap[c].map(p=>PCH[p.toUpperCase()]+"\uFE0E").join("")}</span>`;return g.cap[c]?`<span class="mut"> · capturó ${g.cap[c]}</span>`:""};
+function frame(G,g,me,U,o,board){const flip=!!o.flip,top=flip?0:1,bot=flip?1:0,tid=G.turnOf(g),mine=tid===me,online=R.mode==="online";
+  const pn=i=>`<div class="pan pl ${!g.over&&(g.turn==="w"?0:1)===i?"me":""}"><b>${i===0?"⚪":"⚫"} ${esc(g.players[i].name)}</b>${capsHtml(g,i)}</div>`;
+  let st=g.over?`<div class="pan win">${rtxt(g)}</div>`:`<div class="pan banner ${mine?"go":""}">${(G.warn?G.warn(g):"")}${online?(mine?"Tu turno":"Esperando a "+esc(g.players[g.turn==="w"?0:1].name)):"Juega "+esc(g.players[g.turn==="w"?0:1].name)+" ("+(g.turn==="w"?"blancas":"negras")+")"}</div>`;
+  let ac="";
+  if(g.over)ac=`<button data-a="rematch">🔁 Revancha</button> <button class="sec" data-a="home">Salir</button>`;
+  else{ac=`<button class="sec" data-a="resignq">🏳️ Rendirse</button> `;
+    if(!online)ac+=`<button class="sec" data-a="drawLocal">🤝 Tablas</button>`;
+    else if(g.offer&&g.offer!==me)ac+=`<span class="mut">Te ofrecen tablas:</span> <button data-a="draw" data-p='"accept"'>Aceptar</button> <button class="sec" data-a="draw" data-p='"decline"'>Rechazar</button>`;
+    else if(g.offer===me)ac+=`<span class="mut">Ofreciste tablas… esperando respuesta</span>`;
+    else ac+=`<button class="sec" data-a="draw" data-p='"offer"'>🤝 Ofrecer tablas</button>`}
+  return `<button class="sec" data-a="home">← Salir</button>`+st+pn(top)+board+pn(bot)+`<div class="row">${ac}</div><div class="mut" style="margin-top:8px">Últimas jugadas: ${(g.moves||[]).slice(-8).map(esc).join(" · ")||"—"}</div>`}
+const viewOf=(G,boardFn)=>(g,me,U,o)=>frame(G,g,me,U,o||{},boardFn(g,U,{flip:(o||{}).flip}));
+
+/* ============================ LECCIONES ============================ */
+const MATE=(m,g)=>g.over&&g.over.w==="w"?true:(g.over&&g.over.why==="ahogado"?"¡Ahogado! El rey negro no está en jaque pero no tiene movimientos: es empate. Buscá otra jugada.":"Ese no es mate: el rey negro todavía tiene una salida. Buscá la jugada que lo deje sin escapatoria.");
+const S=(f,q,h,mk,ok,good)=>({f,q,h,mk:(mk||[]).map(SQ),ok,good});
+const CH_STEPS={
+ mate1:S("6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1","Dá <b>jaque mate</b> en una jugada.","El rey negro está encerrado por sus propios peones: atacalo por la última fila.",["a8"],MATE,"✅ ¡Mate del pasillo!"),
+ mate2:S("7k/8/5K2/8/8/8/8/6Q1 w - - 0 1","Dá <b>jaque mate</b> en una jugada con la dama (¡cuidado con el ahogado!).","Poné la dama al lado del rey negro, protegida por tu rey.",["g7"],MATE,"✅ ¡Mate con dama y rey!"),
+ castleK:S("4k3/8/8/8/8/8/8/4K2R w K - 0 1","<b>Enrocá corto</b>: movés el rey dos casillas hacia la torre (a g1).","Tocá el rey y después g1; la torre salta sola.",["g1"],m=>m.cs==="K"?true:"Para enrocar movés el <b>rey</b> dos casillas, de e1 a g1.","✅ ¡Enroque corto!"),
+ castleQ:S("4k3/8/8/8/8/8/8/R3K3 w Q - 0 1","Ahora <b>enrocá largo</b>: el rey va dos casillas hacia la torre de a1 (a c1).","Tocá el rey y después c1.",["c1"],m=>m.cs==="Q"?true:"Movés el rey dos casillas hacia la torre de la izquierda (a c1).","✅ ¡Enroque largo!"),
+ ep:S("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1","El peón negro acaba de avanzar de d7 a d5. <b>Capturalo al paso</b>.","Movés tu peón de e5 a d6, la casilla que el peón negro 'saltó'.",["d6"],m=>m.ep?true:"Buscá la captura al paso: tu peón e5 va a d6.","✅ ¡Captura al paso!"),
+ fork:S("r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1","Hacé una <b>horquilla</b>: poné el caballo donde ataque al rey y a la torre a la vez.","El caballo puede ir a c7.",["c7"],m=>m.t===SQ("c7")?true:"Buscá una casilla desde la que el caballo ataque a la vez al rey (e8) y a la torre (a8).","✅ ¡Horquilla! El rey debe moverse y ganás la torre.")};
+const CHL=[
+{lv:0,t:"El tablero y las piezas",x:`<p>El tablero tiene <b>64 casillas</b> (8×8) alternadas claras y oscuras. Se coloca con una casilla <b>clara en la esquina derecha</b> de cada jugador.</p><p>Las columnas se nombran con letras (<b>a–h</b>) y las filas con números (<b>1–8</b>): <b>e4</b> es la columna e, fila 4. Cada jugador empieza con 16 piezas: 1 rey, 1 dama, 2 torres, 2 alfiles, 2 caballos y 8 peones. Empiezan las <b>blancas</b> y se alternan los turnos; no se puede pasar.</p><p><b>Cómo mover acá:</b> tocá una pieza (se marcan sus destinos posibles) y después la casilla de destino.</p>`,
+ s:[S("4k3/8/8/8/8/8/8/R3K3 w - - 0 1","Mové la torre blanca de <b>a1</b> a <b>a5</b>.","Tocá la torre de la esquina inferior izquierda y después la casilla marcada.",["a5"],m=>m.t===SQ("a5")?true:"Esa no es la casilla marcada: llevá la torre a a5.")]},
+{lv:0,t:"La torre",x:`<p>La torre se mueve en <b>línea recta</b>, horizontal o verticalmente, tantas casillas como quiera, pero <b>no puede saltar</b> otras piezas.</p><p>Captura ocupando la casilla de la pieza rival. Vale unos <b>5 puntos</b>.</p>`,
+ s:[S("4k3/8/8/8/3p4/8/8/3RK3 w - - 0 1","<b>Capturá</b> el peón negro con la torre.","El peón está en la misma columna que la torre.",["d4"],m=>m.t===SQ("d4")?true:"Capturá el peón negro de d4.","✅ ¡Captura!")]},
+{lv:0,t:"El alfil",x:`<p>El alfil se mueve en <b>diagonal</b> todas las casillas que quiera, sin saltar piezas. Cada alfil queda siempre en casillas del <b>mismo color</b> con las que empezó.</p><p>Vale unos <b>3 puntos</b>.</p>`,
+ s:[S("4k3/8/8/6p1/8/8/8/2B1K3 w - - 0 1","<b>Capturá</b> el peón con el alfil.","Seguí la diagonal desde c1 hasta g5.",["g5"],m=>m.t===SQ("g5")?true:"Capturá el peón negro de g5 con el alfil.","✅ ¡Bien!")]},
+{lv:0,t:"La dama",x:`<p>La <b>dama</b> es la pieza más poderosa: combina la torre y el alfil. Se mueve en línea recta <i>o</i> en diagonal, todas las casillas que quiera. Vale unos <b>9 puntos</b>.</p>`,
+ s:[S("4k3/8/8/8/6p1/8/8/3QK3 w - - 0 1","Capturá el peón negro con la dama, <b>en diagonal</b>.","Desde d1 la diagonal pasa por e2 y f3.",["g4"],m=>m.t===SQ("g4")?true:"Capturá el peón de g4.","✅ ¡Muy bien!"),
+  S("4k3/8/3r4/8/8/8/8/3QK3 w - - 0 1","Ahora capturá la torre negra con la dama, <b>en línea recta</b>.","La torre está en la misma columna.",["d6"],m=>m.t===SQ("d6")?true:"Capturá la torre de d6.","✅ ¡Perfecto!")]},
+{lv:0,t:"El caballo",x:`<p>El caballo se mueve en <b>L</b>: dos casillas en una dirección y una en perpendicular. Es la <b>única pieza que salta</b> sobre las demás. Vale unos <b>3 puntos</b>.</p>`,
+ s:[S("4k3/8/8/4p3/8/5N2/8/4K3 w - - 0 1","Capturá el peón negro con el caballo.","Desde f3: una columna a la izquierda y dos filas arriba.",["e5"],m=>m.t===SQ("e5")?true:"Capturá el peón de e5.","✅ ¡Bien!"),
+  S("4k3/8/8/8/8/3PPP2/4N3/4K3 w - - 0 1","El caballo está rodeado de peones: <b>saltá</b> con el caballo a cualquier casilla libre.","Probá f4, d4, c3 o g3.",["f4","d4"],(m,g,g0)=>g0.bd[m.f]==="N"?true:"Usá el caballo: es la única pieza que puede saltar.","✅ ¡El caballo salta sobre las piezas!")]},
+{lv:0,t:"El rey",x:`<p>El rey se mueve <b>una casilla</b> en cualquier dirección. Es la pieza más importante: si lo atrapan, perdés. Por eso <b>nunca puede moverse a una casilla atacada</b> por una pieza rival.</p>`,
+ s:[S("4k3/8/8/8/8/8/3r4/4K3 w - - 0 1","La torre negra está <b>sin defensa</b>. Capturala con el rey.","El rey puede capturar a una casilla de distancia.",["d2"],m=>m.t===SQ("d2")?true:"Capturá la torre de d2 con el rey.","✅ ¡Bien!"),
+  S("4k3/8/8/8/8/8/r7/4K3 w - - 0 1","La torre negra controla toda la fila 2. Mové el rey a una casilla <b>segura</b>.","El rey solo puede ir a d1 o f1: las casillas de la fila 2 están atacadas.",["d1","f1"],()=>true,"✅ ¡Bien! El rey no puede entrar en una casilla atacada.")]},
+{lv:0,t:"El peón",x:`<p>El peón avanza <b>hacia adelante</b>: una casilla, o <b>dos</b> si es su primer movimiento. No retrocede ni captura de frente: <b>captura en diagonal</b>, una casilla hacia adelante. Vale <b>1 punto</b>.</p>`,
+ s:[S("4k3/8/8/8/8/8/4P3/4K3 w - - 0 1","Es la primera jugada de este peón: avanzá <b>dos casillas</b> hasta e4.","Tocá el peón de e2 y después e4.",["e4"],m=>m.t===SQ("e4")?true:"En su primer movimiento el peón puede avanzar dos casillas: probá e4."),
+  S("4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1","<b>Capturá</b> el peón negro con tu peón.","Los peones capturan en diagonal.",["d5"],m=>m.t===SQ("d5")?true:"Los peones avanzan recto pero capturan en diagonal: capturá en d5.","✅ ¡Bien!")]},
+{lv:1,t:"Jaque",x:`<p>Hay <b>jaque</b> cuando el rey está atacado. El rey en jaque <b>debe salir del jaque</b> de inmediato, de tres maneras:</p><ul><li><b>Moverlo</b> a una casilla no atacada.</li><li><b>Interponer</b> una pieza en el medio.</li><li><b>Capturar</b> la pieza que da jaque.</li></ul><p>No se puede hacer ninguna jugada que deje o ponga a tu propio rey en jaque.</p>`,
+ s:[S("4k3/8/8/8/8/8/8/R3K3 w - - 0 1","Dá <b>jaque</b> al rey negro.","Poné la torre en la última fila.",["a8"],(m,g)=>g.check?true:"Eso no da jaque. Buscá una jugada que ataque al rey negro.","✅ ¡Jaque!"),
+  S("k3r3/8/8/8/8/8/8/4K3 w - - 0 1","Tu rey está en <b>jaque</b>. <b>Movelo</b> fuera de la línea de la torre.","Salí de la columna e.",["d1","f1"],()=>true,"✅ ¡Escapaste del jaque!"),
+  S("k3r3/8/8/8/8/2B5/8/4K3 w - - 0 1","Otro jaque. Esta vez <b>interponé</b> el alfil entre la torre y el rey.","El alfil puede ir a e5.",["e5"],(m,g,g0)=>g0.bd[m.f]==="B"?true:"Probá con el alfil: ponelo en medio de la torre y el rey.","✅ ¡Jaque bloqueado!"),
+  S("k3r3/8/3N4/8/8/8/8/4K3 w - - 0 1","Una más: <b>capturá</b> la pieza que da jaque.","El caballo puede capturar la torre.",["e8"],m=>m.t===SQ("e8")?true:"Eso te saca del jaque, pero buscamos capturar la torre: caballo a e8.","✅ ¡Capturaste a quien daba jaque!")]},
+{lv:1,t:"Jaque mate",x:`<p>Hay <b>jaque mate</b> cuando el rey está en jaque y <b>no tiene forma de salir</b>: ni mover, ni interponer, ni capturar. La partida termina y <b>gana</b> quien dio el mate.</p><p>Un rey encerrado por sus propios peones es muy vulnerable: es el famoso <b>mate del pasillo</b>.</p>`,
+ s:[CH_STEPS.mate1,CH_STEPS.mate2]},
+{lv:1,t:"Enroque",x:`<p>El <b>enroque</b> es la única jugada en la que mueves dos piezas: el rey se mueve dos casillas hacia una torre y la torre salta al otro lado del rey. Pone al rey a salvo y activa la torre.</p><p>Se puede enrocar solo si: el rey y esa torre <b>no se movieron</b> antes, <b>no hay piezas</b> en el medio, el rey <b>no está en jaque</b> ni pasa o termina en una casilla atacada.</p>`,
+ s:[CH_STEPS.castleK,CH_STEPS.castleQ]},
+{lv:1,t:"Captura al paso",x:`<p>Si un peón avanza <b>dos casillas</b> y queda al lado de un peón rival, ese rival puede capturarlo <b>como si hubiera avanzado una sola casilla</b>. Hay que hacerlo <b>en la jugada inmediata</b>: si no, se pierde el derecho.</p>`,s:[CH_STEPS.ep]},
+{lv:1,t:"Promoción",x:`<p>Cuando un peón llega a la <b>última fila</b> se <b>promociona</b>: se convierte en dama, torre, alfil o caballo, a elección. Casi siempre conviene elegir <b>dama</b>.</p>`,
+ s:[S("4k3/P7/8/8/8/8/8/4K3 w - - 0 1","Llevá el peón a la última fila y <b>coronalo</b>.","Tocá el peón y después a8; elegí la pieza.",["a8"],m=>m.pr?true:"Llevá el peón hasta la fila 8.","✅ ¡Peón coronado!")]},
+{lv:1,t:"Tablas (empates)",x:`<p>La partida termina en <b>tablas</b> cuando:</p><ul><li><b>Ahogado:</b> el jugador que mueve no está en jaque pero no tiene ninguna jugada legal.</li><li><b>Acuerdo</b> entre los dos jugadores.</li><li><b>Repetición</b> de la misma posición tres veces.</li><li><b>50 jugadas</b> sin capturas ni movimientos de peón.</li><li><b>Material insuficiente</b> para dar mate (por ejemplo, rey contra rey).</li></ul><p>Cuidado: si vas ganando, ¡no ahogues al rival!</p>`,
+ s:[S("7k/8/6K1/5Q2/8/8/8/8 w - - 0 1","Tenés ganado: dá <b>jaque mate</b> sin dejar al rey negro ahogado. (Si movés la dama a f7, ¡es ahogado!)","Buscá un jaque en la fila 8 que además cubra g8, g7 y h7.",["f8"],MATE,"✅ ¡Mate evitando el ahogado!")]},
+{lv:2,t:"El valor de las piezas",x:`<p>Para decidir si un cambio conviene, se usa un valor aproximado: <b>peón 1 · caballo 3 · alfil 3 · torre 5 · dama 9</b>. El rey no tiene valor (no se puede perder).</p><p>Capturá piezas valiosas sin defensa y evitá cambiar una pieza grande por una pequeña. Antes de capturar preguntate: <i>¿está defendida?</i></p>`,
+ s:[S("4k3/8/8/3q4/8/2N5/8/4K3 w - - 0 1","Hay una <b>dama negra sin defensa</b>. Capturala.","El caballo puede saltar hasta ella.",["d5"],m=>m.t===SQ("d5")?true:"Capturá la dama de d5 con el caballo.","✅ ¡Ganaste una dama gratis!")]},
+{lv:2,t:"Principios de apertura",x:`<p>Al empezar, seguí tres ideas: <b>1) controlá el centro</b> (e4, d4, e5, d5) con peones; <b>2) desarrollá</b> los caballos y alfiles; <b>3) poné el rey a salvo</b> enrocando. Evitá mover la misma pieza varias veces o sacar la dama demasiado pronto.</p>`,
+ s:[S(START,"Abrí controlando el centro: avanzá un peón central dos casillas (<b>e4</b> o <b>d4</b>).","El peón de e2 o el de d2.",["e4","d4"],m=>(m.t===SQ("e4")&&m.f===SQ("e2"))||(m.t===SQ("d4")&&m.f===SQ("d2"))?true:"Intentá controlar el centro con e2-e4 o d2-d4.","✅ ¡Una apertura clásica!"),
+  S("rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2","<b>Desarrollá</b> un caballo hacia el centro (f3 o c3).","El caballo de g1 puede ir a f3.",["f3","c3"],(m,g,g0)=>g0.bd[m.f]==="N"&&(m.t===SQ("f3")||m.t===SQ("c3"))?true:"Sacá un caballo hacia el centro: Cf3 o Cc3.","✅ ¡Bien desarrollado!"),
+  S("r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4","Ya desarrollaste: ahora poné el rey a salvo con el <b>enroque corto</b>.","Rey a g1.",["g1"],m=>m.cs==="K"?true:"Enrocá corto: rey a g1.","✅ ¡Rey seguro!")]},
+{lv:2,t:"Táctica: la horquilla",x:`<p>Una <b>horquilla</b> es un ataque doble: una sola pieza amenaza a dos (o más) piezas rivales al mismo tiempo, y el rival solo puede salvar una. Los <b>caballos</b> son los reyes de la horquilla porque nadie puede bloquear su salto.</p>`,s:[CH_STEPS.fork]},
+{lv:2,t:"Táctica: la clavada",x:`<p>Una <b>clavada</b> ocurre cuando una pieza no puede moverse porque dejaría expuesta a otra más valiosa detrás (muchas veces el rey). La pieza clavada queda inmovilizada y es fácil de atacar.</p>`,
+ s:[S("4k3/4b3/8/8/8/8/R7/4K3 w - - 0 1","<b>Cla­vá</b> el alfil negro: poné la torre en la columna e, así el alfil no puede moverse sin dejar al rey en jaque.","Torre de a2 a e2.",["e2"],m=>m.f===SQ("a2")&&m.t===SQ("e2")?true:"Llevá la torre a la columna e (casilla e2).","✅ ¡Clavada! El alfil no puede moverse.")]},
+{lv:2,t:"Mates básicos",x:`<p>Dominar unos pocos patrones de mate te hace ganar partidas: el <b>mate del pasillo</b> (con torre o dama en la última fila), el <b>mate con dos torres</b> (una corta la fila y la otra da jaque) y el <b>mate pastor</b> (dama y alfil sobre f7).</p>`,
+ s:[S("6k1/5ppp/8/8/8/8/8/3QK3 w - - 0 1","<b>Mate del pasillo</b> con la dama.","Dama a la última fila.",["d8"],MATE,"✅ ¡Mate!"),
+  S("7k/R7/8/8/8/8/8/1R2K3 w - - 0 1","<b>Mate con dos torres</b>: una ya corta la fila 7; dá el jaque con la otra.","Torre de b1 a b8.",["b8"],MATE,"✅ ¡Mate con dos torres!"),
+  S("r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 1","<b>Mate pastor</b>: capturá en f7 con la dama, apoyada por el alfil.","La dama de h5 captura en f7.",["f7"],MATE,"✅ ¡Mate pastor!")]},
+{lv:2,t:"Examen final",x:`<p>Último desafío: aplicá todo lo aprendido. Resolvé las <b>5 situaciones</b> seguidas: mate, horquilla, enroque, captura al paso y mate evitando el ahogado. ¡Si las resolvés, ya dominás las reglas y las ideas básicas del ajedrez!</p>`,
+ s:[S("6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1","1/5 · Dá <b>mate</b> en una jugada.","Torre a la última fila.",["d8"],MATE,"✅ ¡Mate!"),CH_STEPS.fork,CH_STEPS.castleK,CH_STEPS.ep,S("7k/8/6K1/5Q2/8/8/8/8 w - - 0 1","5/5 · Dá <b>mate</b> sin ahogar.","Dama a f8.",["f8"],MATE,"✅ ¡Excelente!")]}
+];
+const dsq=(r,c)=>r*8+c;
+const DS=(rows,q,h,mk,ok,good,turn)=>({rows,turn,q,h,mk:mk||[],ok,good});
+const DST={multi:DS([".b......","........","........","....b...","........","..b.....",".w......","w......."],"<b>Captura múltiple</b>: capturá las dos piezas negras en una sola jugada.","Tocá tu peón, saltá la primera pieza y seguí hasta la segunda.",[dsq(4,3),dsq(2,5)],m=>m.cp.length===2?true:"Podés seguir capturando en la misma jugada: buscá las dos piezas.","✅ ¡Doble captura!"),
+ king:DS([".b......","........","........","....b...","........","........","........","W......."],"La dama <b>vuela</b>: capturá la pieza negra desde lejos.","La dama avanza por la diagonal y aterriza en cualquier casilla libre después de la pieza.",[dsq(2,5)],m=>m.cp.length===1?true:"Capturá la pieza negra con la dama.","✅ ¡Captura a distancia!"),
+ crown:DS(["........","w.......","........","........","........","........","........","..b....."],"Llevá el peón a la última fila para <b>coronarlo</b>.","Una casilla en diagonal hacia adelante.",[1],(m,g)=>g.bd[m.path[1]]==="W"?true:"Avanzá en diagonal hasta la fila de arriba.","✅ ¡Dama! Ahora vuela y captura a distancia.")};
+const DL=[
+{lv:0,t:"El tablero y las piezas",x:`<p>Las damas (españolas) se juegan en un tablero de <b>8×8</b>, solo sobre las <b>casillas oscuras</b> (la oscura va abajo a la izquierda). Cada jugador tiene <b>12 piezas</b> (peones) y empiezan las blancas.</p><p>Ganás cuando el rival <b>se queda sin piezas</b> o <b>no puede mover</b>. Se mueve en diagonal.</p><p><b>Cómo mover acá:</b> tocá una pieza (las que pueden mover se marcan en verde) y después la casilla de destino.</p>`,
+ s:[DS(D0,"Es tu turno con las blancas: <b>mové</b> cualquier peón en diagonal hacia adelante.","Tocá un peón de la fila de adelante.",[],()=>true,"✅ ¡Primer movimiento!")]},
+{lv:0,t:"Cómo se mueven los peones",x:`<p>Un peón se mueve <b>una casilla en diagonal hacia adelante</b>, a una casilla libre. No retrocede. Cuando llega a la última fila se corona (lo vemos más adelante).</p>`,
+ s:[DS(["........",".......b","........","........","........","..w.....","........","........"],"Mové el peón blanco a la casilla marcada.","En diagonal, hacia arriba.",[dsq(4,3)],m=>m.path[1]===dsq(4,3)?true:"Probá con la casilla marcada: en diagonal hacia adelante.","✅ ¡Bien!")]},
+{lv:0,t:"La captura es obligatoria",x:`<p>Si tu peón tiene una pieza rival <b>pegada en diagonal</b> y la casilla de atrás está libre, podés <b>saltarla y capturarla</b>. En las damas <b>la captura es obligatoria</b>: si podés capturar, no podés hacer otra jugada.</p><p>Los peones capturan <b>solo hacia adelante</b>.</p>`,
+ s:[DS([".....b..","........","........","........","...b....","..w.....","........","w......."],"Tenés una captura disponible: <b>capturá</b> (es obligatorio).","Saltá la pieza negra en diagonal.",[dsq(3,4)],m=>m.cp.length===1?true:"Capturá la pieza negra.","✅ ¡Capturaste!")]},
+{lv:0,t:"Captura múltiple",x:`<p>Después de capturar, si desde donde aterrizaste podés capturar <b>otra pieza</b>, tenés que <b>seguir capturando en la misma jugada</b>. Las piezas capturadas se retiran al terminar la jugada y no se puede saltar dos veces la misma.</p>`,s:[DST.multi]},
+{lv:1,t:"La ley de la mayoría",x:`<p>Si tenés varias capturas posibles, <b>tenés que elegir la que captura más piezas</b> (ley de la mayoría). Si hay empate, elegís libremente.</p><p>El juego te va a obligar a hacerlo: probá tocar la otra pieza.</p>`,
+ s:[DS([".b......","........","........","....b.b.",".......w","..b.....",".w......","w......."],"Tenés dos capturas posibles. <b>Hacé la que captura más piezas</b>.","La de la izquierda captura dos. Intentá la otra: no te deja.",[dsq(4,3),dsq(2,5)],m=>m.cp.length===2?true:"Tenés que capturar la mayor cantidad de piezas posible.","✅ ¡La mayoría manda!")]},
+{lv:1,t:"Coronación",x:`<p>Cuando un peón llega a la <b>última fila</b> se corona y se convierte en <b>dama</b> (se marca con una corona). Al coronarse en medio de una captura, la jugada termina ahí.</p>`,s:[DST.crown]},
+{lv:1,t:"La dama voladora",x:`<p>La dama se mueve <b>cualquier cantidad de casillas en diagonal</b>, hacia adelante o atrás. Para capturar, salta una pieza rival (con casillas libres antes de ella) y puede aterrizar en <b>cualquier casilla libre</b> detrás de ella.</p><p>Una dama vale mucho más que un peón: cuidá las tuyas y atrapá las del rival.</p>`,s:[DST.king]},
+{lv:2,t:"Estrategia básica",x:`<ul><li><b>Controlá el centro</b>: las piezas centrales tienen más movilidad.</li><li><b>Mantené la fila de atrás</b> el mayor tiempo posible: impide que el rival corone.</li><li><b>Avanzá en grupo</b>: las piezas se protegen entre sí (una pieza con otra detrás no puede ser capturada).</li><li><b>Contá las capturas</b> antes de mover: a veces conviene ofrecer una pieza para capturar dos.</li></ul><p>Tablas: por acuerdo, por <b>repetición</b> de posición tres veces o tras <b>20 jugadas solo con damas</b> sin capturas.</p>`,
+ s:[DS(D0,"Abrí con una jugada hacia el <b>centro</b> del tablero.","Movés un peón hacia las columnas d–e (la casilla de arriba en el medio).",[dsq(4,3),dsq(4,5)],m=>(m.path[1]===dsq(4,3)||m.path[1]===dsq(4,5))?true:"Probá una jugada hacia el centro.","✅ ¡Buena apertura!")]},
+{lv:2,t:"Examen final",x:`<p>Resolvé las tres situaciones seguidas: <b>captura múltiple</b>, <b>coronación</b> y <b>dama voladora</b>. ¡Con eso dominás las reglas de las damas!</p>`,s:[DST.multi,DST.crown,DST.king]}
+];
+
+/* ============================ BACKGAMMON ============================ */
+const r6=()=>1+Math.floor(Math.random()*6),sg=c=>c==="w"?1:-1,DICE=["","⚀","⚁","⚂","⚃","⚄","⚅"];
+function bgSingles(s,c,d){const out=[],k=sg(c),own=p=>s.pt[p]*k,blocked=p=>own(p)<=-2;
+  if(s.bar[c]>0){const e=c==="w"?25-d:d;if(!blocked(e))out.push({f:"b",t:e,d});return out}
+  let home=true;for(let p=1;p<=24;p++)if(own(p)>0&&(c==="w"?p>6:p<19)){home=false;break}
+  for(let p=1;p<=24;p++){if(own(p)<=0)continue;const t=c==="w"?p-d:p+d;
+    if(t>=1&&t<=24){if(!blocked(t))out.push({f:p,t,d})}
+    else if(home){if(t===0||t===25)out.push({f:p,t:"o",d});else{let far=false;for(let q=1;q<=24;q++)if(own(q)>0&&(c==="w"?q>p:q<p)){far=true;break}if(!far)out.push({f:p,t:"o",d})}}}
+  return out}
+function bgApply(s,c,m){const h={pt:s.pt.slice(),bar:{...s.bar},off:{...s.off}},k=sg(c),o=c==="w"?"b":"w";
+  if(m.f==="b")h.bar[c]--;else h.pt[m.f]-=k;
+  if(m.t==="o")h.off[c]++;else{if(h.pt[m.t]*k===-1){h.pt[m.t]=0;h.bar[o]++}h.pt[m.t]+=k}return h}
+function bgBest(s,c,dice){let mx=0;for(const d of new Set(dice)){const rest=dice.slice();rest.splice(rest.indexOf(d),1);for(const m of bgSingles(s,c,d))mx=Math.max(mx,1+bgBest(bgApply(s,c,m),c,rest))}return mx}
+function bgLegal(g){if(!g.rolled||!g.dice.length)return[];const c=g.turn,ds=[...new Set(g.dice)],all=[];
+  for(const d of ds)all.push(...bgSingles(g,c,d));if(!all.length)return[];
+  const sc=all.map(m=>{const rest=g.dice.slice();rest.splice(rest.indexOf(m.d),1);return 1+bgBest(bgApply(g,c,m),c,rest)}),mx=Math.max(...sc);
+  let res=all.filter((m,i)=>sc[i]===mx);if(mx===1&&ds.length===2){const big=Math.max(...ds);if(res.some(m=>m.d===big))res=res.filter(m=>m.d===big)}return res}
+function bgFromPts(pl,pts,o){o=o||{};const pt=Array(25).fill(0);for(const k in pts)pt[+k]=pts[k];const dice=(o.dice||[]).slice();
+  return{players:pl,pt,bar:{w:0,b:0,...(o.bar||{})},off:{w:0,b:0,...(o.off||{})},turn:"w",dice,rolled:dice.length>0,roll:dice.length?dice.slice(0,2):null,over:null,log:[],mv:[],ended:false,lastMove:null}}
+function bgState(pl){let a,b;do{a=r6();b=r6()}while(a===b);
+  const g=bgFromPts(pl,{24:2,13:5,8:3,6:5,1:-2,12:-5,17:-3,19:-5},{dice:[Math.max(a,b),Math.min(a,b)]});g.turn=a>b?"w":"b";g.log=["Tirada inicial: "+pl[0].name+" "+a+" · "+pl[1].name+" "+b+" → empieza "+pl[a>b?0:1].name];return g}
+const bgPass=g=>{g.turn=g.turn==="w"?"b":"w";g.rolled=false;g.dice=[];g.ended=true};
+const bgLog=(g,t)=>{g.log=(g.log||[]).concat(t).slice(-5)};
+function bgAct(g,me,a,p){if(g.over)return"La partida terminó";const wi=g.players.findIndex(x=>x.id===me);if(wi<0)return"No sos parte de esta partida";
+  if(a==="resign"){g.over={w:wi===0?"b":"w",pts:1,why:"abandono"};return}
+  const c=g.turn;if((c==="w"?0:1)!==wi)return"No es tu turno";
+  if(a==="roll"){if(g.rolled)return"Ya tiraste los dados";const x=r6(),y=r6();g.roll=[x,y];g.dice=x===y?[x,x,x,x]:[x,y];g.rolled=true;g.mv=[];g.ended=false;g.rn=Date.now();bgLog(g,g.players[wi].name+" sacó "+x+" y "+y);
+    if(!bgLegal(g).length){bgLog(g,g.players[wi].name+" no tiene jugadas posibles");bgPass(g)}return}
+  if(a!=="move")return"Acción inválida";if(!g.rolled)return"Primero tirá los dados";
+  const m=bgLegal(g).filter(x=>x.f===p.f&&x.t===p.t).sort((x,y)=>x.d-y.d)[0];if(!m)return"Movimiento ilegal";
+  const h=bgApply(g,c,m);g.pt=h.pt;g.bar=h.bar;g.off=h.off;g.dice.splice(g.dice.indexOf(m.d),1);(g.mv=g.mv||[]).push(m);g.lastMove=m;
+  if(g.off[c]===15){const o=c==="w"?"b":"w";let pts=1,why="partida simple";
+    if(g.off[o]===0){pts=2;why="gammon";let back=g.bar[o]>0;for(let q=1;q<=24;q++)if(g.pt[q]*sg(o)>0&&(c==="w"?q<=6:q>=19))back=true;if(back){pts=3;why="backgammon"}}
+    g.over={w:c,pts,why};return}
+  if(!g.dice.length||!bgLegal(g).length)bgPass(g)}
+function bgUI(U,a,p,g,me){if(g.over||!g.rolled||g.players[g.turn==="w"?0:1].id!==me)return;const L=bgLegal(g);
+  if(a==="u_off"){if(U.from!=null&&L.some(m=>m.f===U.from&&m.t==="o"))return{go:["move",{f:U.from,t:"o"}]};return}
+  if(U.from!=null&&L.some(m=>m.f===U.from&&m.t===p)){const f=U.from;U.from=null;return{go:["move",{f,t:p}]}}
+  U.from=L.some(m=>m.f===p)?p:null}
+function bgBoard(g,U,o){o=o||{};const flip=!!o.flip,L=o.interactive===false?[]:bgLegal(g),sel=U.from,tg=sel!=null?L.filter(m=>m.f===sel).map(m=>m.t):[],mk=o.marks||[],can=L.map(m=>m.f);
+  const ck=(n,col)=>{let s="";const sh=Math.min(n,5);for(let j=0;j<sh;j++)s+=`<b class="ck ${col}">${j===sh-1&&n>5?n:""}</b>`;return s};
+  const cell=(p,top,i)=>{const n=g.pt[p];return `<div class="pt ${top?"tp":"bt"} ${i%2?"a":"b"} ${sel===p?"sel":""} ${tg.includes(p)?"dst":""} ${mk.includes(p)?"mk":""} ${sel==null&&can.includes(p)?"can":""}" data-a="u_pt" data-p="${p}">${ck(Math.abs(n),n>0?"w":"b")}<i class="pn">${flip?25-p:p}</i></div>`};
+  const slot=(top,i)=>{const b=top?13+i:12-i;return flip?25-b:b};
+  const bar=top=>{const col=top?(flip?"w":"b"):(flip?"b":"w");return `<div class="barc ${top?"tp":"bt"} ${sel==="b"&&col===g.turn?"sel":""} ${sel==null&&can.includes("b")&&col===g.turn?"can":""}" data-a="u_pt" data-p='"b"'>${ck(g.bar[col],col)}</div>`};
+  let h=`<div class="bg">`;for(const top of[true,false]){for(let i=0;i<6;i++)h+=cell(slot(top,i),top,i);h+=bar(top);for(let i=6;i<12;i++)h+=cell(slot(top,i),top,i)}h+=`</div>`;
+  const dd=g.roll?(g.roll[0]===g.roll[1]?[g.roll[0],g.roll[0],g.roll[0],g.roll[0]]:g.roll):[],rem=g.dice.slice();
+  const dice=dd.map(v=>{const i=rem.indexOf(v);if(i>=0){rem.splice(i,1);return die3d(v,44,"")}return die3d(v,44,"used")}).join("");
+  const offb=sel!=null&&L.some(m=>m.f===sel&&m.t==="o")?`<button data-a="u_off">Sacar ficha</button>`:"";
+  return h+`<div class="bginfo">${dice}<span class="mut">Fuera: ⚪ ${g.off.w} · ⚫ ${g.off.b} ${g.bar.w+g.bar.b?" · En la barra: ⚪ "+g.bar.w+" ⚫ "+g.bar.b:""}</span>${offb}</div>`}
+function bgView(g,me,U,o){o=o||{};const G=GAMES.backgammon,mine=G.turnOf(g)===me,online=R.mode==="online",c=g.turn,nm=x=>esc(g.players[x==="w"?0:1].name);
+  const st=g.over?`<div class="pan win">🏆 Ganan las ${g.over.w==="w"?"blancas":"negras"} (${nm(g.over.w)}) · ${g.over.why} · ${g.over.pts} punto${g.over.pts>1?"s":""}</div>`
+    :`<div class="pan banner ${mine?"go":""}">${online?(mine?"Tu turno":"Esperando a "+nm(c)):"Juega "+nm(c)+" ("+(c==="w"?"blancas":"negras")+")"}${g.rolled?"":" · hay que tirar los dados"}</div>`;
+  let ac="";if(g.over)ac=`<button data-a="rematch">🔁 Revancha</button> <button class="sec" data-a="home">Salir</button>`;else{if(mine&&!g.rolled)ac+=`<button data-a="roll">🎲 Tirar dados</button> `;ac+=`<button class="sec" data-a="resignq">🏳️ Rendirse</button>`}
+  return `<button class="sec" data-a="home">← Salir</button>`+st+`<div class="mut">⚪ ${nm("w")} · ⚫ ${nm("b")}</div>`+bgBoard(g,U,{flip:o.flip})+`<div class="row">${ac}</div><div class="mut" style="margin-top:8px">${(g.log||[]).map(esc).join("<br>")}</div>`}
+const BS=(b,q,h,mk,ok,good)=>({b,q,h,mk:mk||[],ok,good}),BSTART={24:2,13:5,8:3,6:5,1:-2,12:-5,17:-3,19:-5};
+const BST={hit:BS({pts:{8:1,6:2,5:-1,12:-3},dice:[3]},"Hay una ficha negra <b>sola</b> (blot) en el punto 5. ¡Golpeala!","Mové la ficha del punto 8 al 5: caés justo sobre ella.",[5],(m,g)=>g.bar.b===1?true:"Para golpear tenés que caer exactamente sobre la ficha sola: del 8 al 5.","✅ ¡Golpeaste! La ficha negra va a la barra."),
+ enter:BS({pts:{6:2,12:-3},bar:{w:1},dice:[4]},"Tenés una ficha en la <b>barra</b>: debés entrar antes de mover otra. Entrá con el 4.","Tocá la ficha de la barra (en el centro) y después el punto marcado.",[21],(m,g)=>g.bar.w===0&&g.pt[21]>=1?true:"Entrá con el 4: caés en el punto 21 (25 − 4).","✅ ¡Entraste!"),
+ point:BS({pts:BSTART,dice:[3,1]},"Hacé tu <b>punto 5</b>: mové una ficha del 8 al 5 y otra del 6 al 5.","Con el 3 jugá 8→5 y con el 1 jugá 6→5.",[5],(m,g)=>g.ended?(g.pt[5]>=2?true:"No quedaron dos fichas en el 5: probá 8→5 y 6→5."):"cont","✅ ¡Tenés el punto 5! Muy valioso."),
+ bear:BS({pts:{6:3,5:3,4:3,3:2,2:2,1:2,19:-15},dice:[6,4]},"Con las 15 fichas en tu casa podés <b>sacarlas</b>. Sacá una con el 6 y otra con el 4.","Tocá una ficha del punto 6 (se marca) y después el botón «Sacar ficha». Repetí con el punto 4.",[6,4],(m,g)=>g.ended?(g.off.w===2?true:"Esta vez conviene sacar dos fichas: el 6 saca del punto 6 y el 4 del punto 4."):"cont","✅ ¡Sacaste dos fichas!"),
+ cover:BS({pts:{8:2,6:3,5:1,2:-2,12:-3},dice:[3]},"Tu ficha del punto 5 está <b>sola</b> y los negros pueden golpearla. <b>Cubrila</b> con otra.","Mové una ficha del 8 al 5.",[5],(m,g)=>g.pt[5]>=2?true:"Cubrí la ficha sola del punto 5 con otra: 8 → 5.","✅ ¡Cubierta! Ahora es un punto seguro.")};
+const BL=[
+{lv:0,t:"El tablero y el objetivo",x:`<p><b>Objetivo:</b> ser el primero en llevar tus 15 fichas a tu casa (los 6 puntos de abajo a la derecha) y <b>sacarlas</b> del tablero.</p><p>El tablero tiene <b>24 puntos</b> (los triángulos, numerados desde tu punto de vista) y una <b>barra</b> en el medio. Tus fichas (blancas) van del punto 24 hacia el 1, en sentido contrario a las agujas del reloj; las negras van en sentido opuesto. En cada turno se tiran <b>dos dados</b> y cada número es un movimiento.</p>`,
+ s:[BS({pts:BSTART,dice:[4]},"Mové una ficha blanca <b>4 puntos</b> hacia tu casa.","Tocá una ficha (se marcan sus destinos) y después uno de los puntos verdes.",[],(m,g)=>g.ended?true:"cont","✅ ¡Primer movimiento!")]},
+{lv:0,t:"Los dados",x:`<p>Cada dado es un movimiento distinto: con 5 y 2 podés mover una ficha 5 y otra 2, o la misma ficha 5 y después 2 (7 en total). Un punto puede tener cualquier cantidad de fichas tuyas.</p><p><b>Obligación:</b> tenés que usar <b>los dos dados si podés</b>; si solo se puede jugar uno, tenés que jugar el <b>mayor</b>. Si no hay ninguna jugada posible, perdés el turno.</p>`,
+ s:[BS({pts:BSTART,dice:[5,2]},"Usá los <b>dos dados</b>: un movimiento de 5 y otro de 2.","Podés mover la misma ficha dos veces o dos fichas distintas.",[],(m,g)=>g.ended?(g.mv.length===2?true:"Tenías que usar los dos dados."):"cont","✅ ¡Usaste los dos dados!")]},
+{lv:0,t:"Puntos bloqueados",x:`<p>No podés caer en un punto ocupado por <b>2 o más fichas rivales</b>: está <b>bloqueado</b>. Sí podés caer en puntos vacíos, en puntos con fichas tuyas o con <b>una sola</b> ficha rival.</p>`,
+ s:[BS({pts:{8:1,6:1,5:-2,12:-3},dice:[3]},"El punto 5 tiene dos fichas negras: está bloqueado. Jugá el <b>3</b> con la única ficha que puede.","La ficha del punto 8 no puede ir al 5. Probá con la otra.",[5],(m,g)=>g.pt[3]===1?true:"Usá la ficha que no está bloqueada.","✅ ¡Bien! Los puntos con dos fichas rivales no se pueden pisar.")]},
+{lv:0,t:"Golpear",x:`<p>Una ficha sola se llama <b>blot</b>. Si caés sobre un blot rival lo <b>golpeás</b>: va a la <b>barra</b> y tiene que volver a entrar desde el principio. Es una de las jugadas más fuertes del juego.</p>`,s:[BST.hit]},
+{lv:0,t:"La barra",x:`<p>Si tenés fichas en la <b>barra</b>, tenés que <b>entrarlas</b> antes de mover cualquier otra. Con un dado de N entrás en el punto <b>25 − N</b> (un 1 entra en el 24, un 6 en el 19), siempre que no esté bloqueado. Si no podés entrar, perdés el turno.</p>`,
+ s:[BST.enter,BS({pts:{6:2,22:-2,12:-3},bar:{w:1},dice:[3,4]},"El 3 entraría en el punto 22, que está <b>bloqueado</b>. Entrá con el <b>4</b> y después jugá el 3.","Primero tocá la barra y elegí el punto 21.",[21],(m,g)=>g.ended?(g.bar.w===0?true:"Tenés que entrar la ficha de la barra."):"cont","✅ ¡Entraste con el dado que podías!")]},
+{lv:1,t:"Hacer un punto",x:`<p>Dos o más fichas en un mismo punto forman un <b>punto propio</b>: el rival no puede caer ahí y tus fichas ahí no pueden ser golpeadas. Los puntos de tu casa, sobre todo el <b>5, el 4 y el 6</b>, son muy valiosos. Con un 3-1 desde el inicio se hace el punto 5.</p>`,s:[BST.point]},
+{lv:1,t:"Dobles",x:`<p>Cuando sacás el <b>mismo número en los dos dados</b> (doble), jugás ese número <b>cuatro veces</b>. Es una gran oportunidad para avanzar o armar bloqueos.</p>`,
+ s:[BS({pts:BSTART,dice:[3,3,3,3]},"Salió un doble: jugá los <b>cuatro 3</b>.","Movés fichas de a una, cuatro veces.",[],(m,g)=>g.ended?(g.mv.length===4?true:"Tenías cuatro movimientos de 3."):"cont","✅ ¡Dobles jugados!")]},
+{lv:1,t:"Sacar fichas",x:`<p>Cuando <b>todas tus fichas</b> están en tu casa (puntos 1 al 6) podés empezar a <b>sacarlas</b>. Con un dado de N sacás una ficha del punto N. Si no tenés fichas en ese punto ni en uno más alto, podés sacar la del punto más alto que tengas. Los dados también pueden usarse para mover dentro de la casa.</p>`,
+ s:[BST.bear,BS({pts:{3:2,2:2,1:3,19:-15},off:{w:8},dice:[6]},"No tenés fichas en el 6 ni más arriba: con el 6 se saca la del punto <b>más alto</b> que tengas.","Tocá la ficha del punto 3 y «Sacar ficha».",[3],(m,g)=>g.off.w===9&&g.pt[3]===1?true:"Sacá la ficha del punto 3 (la más alta).","✅ ¡Bien sacada!")]},
+{lv:1,t:"Cómo se gana",x:`<p>Gana quien <b>saca primero sus 15 fichas</b>. El valor de la partida depende de cómo ganes:</p><ul><li><b>Simple</b> (1 punto): el rival ya sacó al menos una ficha.</li><li><b>Gammon</b> (2 puntos): el rival no sacó ninguna ficha.</li><li><b>Backgammon</b> (3 puntos): además, el rival tiene una ficha en la barra o en tu casa.</li></ul><p>(En torneos se usa también el <b>cubo de doblar</b>; en esta versión se juega sin cubo.)</p>`,s:[]},
+{lv:2,t:"Cubrir fichas solas",x:`<p>Las fichas solas (blots) son un riesgo: si el rival cae sobre ellas las manda a la barra. Cuando puedas, <b>cubrilas</b> con otra ficha para formar un punto, sobre todo si el rival tiene fichas que las pueden alcanzar.</p>`,s:[BST.cover]},
+{lv:2,t:"Estrategia básica",x:`<ul><li><b>Hacé puntos en tu casa</b> (5, 4 y 6): bloquean al rival y protegen tus fichas.</li><li><b>Evitá dejar blots</b> cerca de fichas rivales.</li><li><b>Golpeá</b> cuando puedas: obliga al rival a perder movimientos.</li><li>Intentá armar un <b>bloqueo</b> de varios puntos seguidos: las fichas rivales no pueden pasar.</li><li>Si vas ganando la <b>carrera</b>, evitá el contacto; si vas perdiendo, buscá golpear.</li></ul>`,s:[]},
+{lv:2,t:"Examen final",x:`<p>Resolvé las 5 situaciones seguidas: golpear, entrar de la barra, hacer un punto, sacar fichas y cubrir. ¡Con eso dominás las reglas y las ideas básicas!</p>`,s:[BST.hit,BST.enter,BST.point,BST.bear,BST.cover]}
+];
+
+/* ============================ LUDO ============================ */
+const LC=["#e53935","#43a047","#fdd835","#1e88e5"],LNAME=["rojo","verde","amarillo","azul"],LSAFE=new Set([0,13,26,39,8,21,34,47]);
+const RING=(()=>{const r=[],seg=(a,b,dr,dc,n)=>{for(let k=0;k<n;k++)r.push([a+dr*k,b+dc*k])};
+  seg(6,1,0,1,5);seg(5,6,-1,0,6);seg(0,7,0,1,2);seg(1,8,1,0,5);seg(6,9,0,1,6);seg(7,14,1,0,2);seg(8,13,0,-1,5);seg(9,8,1,0,6);seg(14,7,0,-1,2);seg(13,6,-1,0,5);seg(8,5,0,-1,6);seg(7,0,-1,0,2);return r})();
+function rot(k,rc){let r=rc[0],c=rc[1];for(let i=0;i<k;i++){const t=c;c=14-r;r=t}return[r,c]}
+function lpos(col,pos,i){if(pos<0)return rot(col,[[2,2],[2,3],[3,2],[3,3]][i]);if(pos<=50)return RING[(13*col+pos)%52];if(pos<=55)return rot(col,[7,pos-50]);return rot(col,[7,6])}
+function ludoState(pl){const n=pl.length,cols=n===2?[0,2]:n===3?[0,1,2]:[0,1,2,3],pcs={};pl.forEach((p,i)=>pcs[i]=[-1,-1,-1,-1]);return{players:pl,cols,pcs,t:0,dice:null,six:0,over:null,log:[],lastMove:null}}
+const lMov=g=>{if(g.dice==null)return[];const out=[];g.pcs[g.t].forEach((x,i)=>{if(x<0?g.dice===6:x+g.dice<=56)out.push(i)});return out};
+const lNext=g=>{g.t=(g.t+1)%g.players.length;g.dice=null;g.six=0};
+function ludoAct(g,me,a,p){if(g.over)return"La partida terminó";const wi=g.players.findIndex(x=>x.id===me);if(wi<0)return"No sos parte de esta partida";if(g.t!==wi)return"No es tu turno";const nm=g.players[wi].name;
+  if(a==="roll"){if(g.dice!=null)return"Ya tiraste: mové una ficha";const d=r6();g.rn=Date.now();g.ld=d;g.dice=d;g.six=d===6?g.six+1:0;bgLog(g,nm+" sacó "+d);
+    if(g.six>=3){bgLog(g,"Tres seises seguidos: pierde el turno");lNext(g);return}
+    if(!lMov(g).length){bgLog(g,nm+" no puede mover");lNext(g)}return}
+  if(a!=="move")return"Acción inválida";if(g.dice==null)return"Tirá el dado primero";if(!lMov(g).includes(p))return"Esa ficha no puede moverse";
+  const arr=g.pcs[wi],d=g.dice,from=arr[p],np=from<0?0:from+d;arr[p]=np;let extra=d===6,cap=0;const caps=[];
+  if(np<=50){const abs=(13*g.cols[wi]+np)%52;if(!LSAFE.has(abs))g.players.forEach((q,j)=>{if(j===wi)return;g.pcs[j].forEach((x,k)=>{if(x>=0&&x<=50&&(13*g.cols[j]+x)%52===abs){g.pcs[j][k]=-1;cap++;caps.push({i:j,k})}})})}g.lastMove={k:p,from,to:np,pi:wi,cap:caps};
+  if(cap){extra=true;bgLog(g,"💥 "+nm+" capturó "+cap+" ficha"+(cap>1?"s":""))}
+  if(np===56){extra=true;bgLog(g,"🏁 "+nm+" llevó una ficha a la meta")}
+  if(arr.every(x=>x===56)){g.over={w:wi};return}
+  g.dice=null;if(!extra)lNext(g)}
+const SLOTS=new Set([0,1,2,3].flatMap(k=>[[2,2],[2,3],[3,2],[3,3]].map(x=>rot(k,x).join(","))));
+const RINGI=new Map(RING.map((x,i)=>[x.join(","),i])),HOMEC=new Map();for(let k=0;k<4;k++)for(let j=1;j<=5;j++)HOMEC.set(rot(k,[7,j]).join(","),k);
+const CENTER=new Map([[rot(0,[7,6]).join(","),0],[rot(1,[7,6]).join(","),1],[rot(2,[7,6]).join(","),2],[rot(3,[7,6]).join(","),3]]);
+function ludoBoard(g,U,o){o=o||{};const cell={};g.players.forEach((p,i)=>g.pcs[i].forEach((pos,k)=>{const rc=lpos(g.cols[i],pos,k),key=rc.join(",");(cell[key]=cell[key]||[]).push({i,k,col:g.cols[i]})}));
+  const mv=o.interactive===false?[]:lMov(g);let h=`<div class="lb">`;
+  for(let r=0;r<15;r++)for(let c=0;c<15;c++){const key=r+","+c;let st="",cls="lc",txt="";
+    const q=r<6&&c<6?0:r<6&&c>8?1:r>8&&c>8?2:r>8&&c<6?3:-1;
+    if(q>=0){st=`background-color:${LC[q]}66`;if(SLOTS.has(key))cls+=" slot"}
+    else if(r>=6&&r<=8&&c>=6&&c<=8){st=CENTER.has(key)?`background:${LC[CENTER.get(key)]}`:"background:#bbb";if(CENTER.has(key))cls+=" fin"}
+    else if(RINGI.has(key)){const i=RINGI.get(key);st="background:#fff";if(i%13===0)st=`background:${LC[i/13]}`;else if([8,21,34,47].includes(i))cls+=" star"}
+    else if(HOMEC.has(key))st=`background:${LC[HOMEC.get(key)]}bb`;
+    const ps=cell[key]||[];
+    h+=`<div class="${cls}" data-rc="${key}" style="${st}">${txt}${ps.map(x=>{const can=x.i===g.t&&mv.includes(x.k);return `<b class="lp ${ps.length>1?"s":""} ${can?"mv":""}" data-pk="${x.i}-${x.k}" style="background:${LC[x.col]}" ${can?`data-a="move" data-p="${x.k}"`:""}></b>`}).join("")}</div>`}
+  return h+`</div>`}
+function ludoView(g,me,U,o){const G=GAMES.ludo,mine=G.turnOf(g)===me,online=R.mode==="online",col=g.cols[g.t],nm=esc(g.players[g.t].name);
+  const st=g.over?`<div class="pan win">🏆 ¡Gana ${esc(g.players[g.over.w].name)} (${LNAME[g.cols[g.over.w]]})!</div>`
+    :`<div class="pan banner ${mine?"go":""}"><span style="color:${LC[col]}">●</span> ${online?(mine?"Tu turno":"Esperando a "+nm):"Juega "+nm} · ${g.dice==null?"tirá el dado":"sacó "+DICE[g.dice]+" "+g.dice+(lMov(g).length?" · tocá una ficha que brilla":"")}</div>`;
+  let ac="";if(g.over)ac=`<button data-a="rematch">🔁 Revancha</button> <button class="sec" data-a="home">Salir</button>`;else if(mine&&g.dice==null)ac=`<button data-a="roll">🎲 Tirar dado</button>`;
+  return `<button class="sec" data-a="home">← Salir</button>`+st+`<div class="row">${g.players.map((p,i)=>`<div class="pan pl ${i===g.t&&!g.over?"me":""}"><b style="color:${LC[g.cols[i]]}">●</b> ${esc(p.name)} <span class="mut">· en meta ${g.pcs[i].filter(x=>x===56).length}/4</span></div>`).join("")}</div>`
+    +ludoBoard(g,U,o)+`<div class="bginfo">${g.dice!=null?die3d(g.dice,70,""):g.ld?die3d(g.ld,70,"used"):"🎲"}</div><div class="row">${ac}</div><div class="mut" style="margin-top:8px">${(g.log||[]).map(esc).join("<br>")}</div>`}
+const ludoTut=s=>{const g=ludoState([{id:"w",name:"Vos (rojo)"},{id:"b",name:"Rival (amarillo)"}]);g.pcs[0]=s.p0.slice();g.pcs[1]=(s.p1||[-1,-1,-1,-1]).slice();g.dice=s.dice;g.six=s.dice===6?1:0;return g};
+const LS=(l,q,h,ok,good)=>({l,q,h,mk:[],ok,good}),LDST={
+ cap:LS({p0:[10,-1,-1,-1],p1:[40,-1,-1,-1],dice:4},"Una ficha amarilla está 4 casillas adelante de tu ficha. <b>Capturala</b>.","Tocá tu ficha roja que brilla: con el 4 cae justo sobre la amarilla.",(m,g)=>g.pcs[1][0]===-1?true:"Capturás cayendo exactamente sobre la ficha rival.","✅ ¡Capturada! Vuelve a su base y vos tirás de nuevo."),
+ safe:LS({p0:[5,20,-1,-1],dice:3},"Llevá una ficha a una <b>casilla segura</b> (la estrella ★).","La ficha que está más atrás llega a la estrella con el 3.",(m,g)=>g.pcs[0][0]===8?true:"Probá con la ficha que llega a la estrella (★): ahí no te pueden capturar.","✅ ¡Casilla segura!"),
+ end:LS({p0:[54,30,-1,-1],dice:2},"Para llegar a la meta hace falta la tirada <b>exacta</b>. ¡Llegá con la ficha de tu camino final!","La ficha del camino de color necesita justo un 2.",(m,g)=>g.pcs[0][0]===56?true:"La ficha que está a 2 pasos de la meta es la del camino de color.","✅ ¡Una ficha en la meta!")};
+const LDL=[
+{lv:0,t:"El tablero y el objetivo",x:`<p>Cada jugador tiene <b>4 fichas</b> de un color que empiezan en su <b>base</b> (la esquina). Se avanza en el sentido de las agujas del reloj por el camino blanco, se da una vuelta completa (51 casillas) y se entra al <b>camino final de color</b> (5 casillas) hasta la <b>meta</b> en el centro. <b>Gana</b> quien lleva sus 4 fichas a la meta primero.</p>`,
+ s:[LS({p0:[10,-1,-1,-1],dice:3},"Tenés una ficha en juego. Tocá la ficha que brilla para avanzar <b>3 casillas</b>.","Solo la ficha del camino puede moverse: las de la base necesitan un 6.",(m,g)=>g.pcs[0][0]===13?true:"Mové la ficha que brilla.","✅ ¡Avanzaste 3 casillas!")]},
+{lv:0,t:"Salir de casa con un 6",x:`<p>Para sacar una ficha de la base y ponerla en tu <b>casilla de salida</b> (la de tu color) necesitás sacar un <b>6</b>. Mientras no salga un 6 y no tengas fichas en juego, pasás el turno.</p>`,
+ s:[LS({p0:[-1,-1,-1,-1],dice:6},"Sacaste un <b>6</b>: poné una ficha en la casilla de salida.","Tocá cualquiera de las fichas de tu base.",(m,g)=>g.pcs[0].some(x=>x===0)?true:"Tocá una ficha de la base.","✅ ¡Ficha en juego!")]},
+{lv:0,t:"Capturar",x:`<p>Si caés en una casilla ocupada por una ficha rival (que <b>no sea segura</b>), la <b>capturás</b>: esa ficha vuelve a su base y tiene que esperar otro 6. Capturar te da un <b>turno extra</b>.</p>`,s:[LDST.cap]},
+{lv:1,t:"Casillas seguras",x:`<p>En las <b>casillas de salida</b> de cada color y en las <b>estrellas ★</b> nadie puede ser capturado: podés compartir la casilla con fichas rivales. Usalas para descansar cuando un rival está cerca.</p>`,s:[LDST.safe]},
+{lv:1,t:"El camino final y la meta",x:`<p>Después de dar la vuelta entrás a tu <b>camino de color</b>: ahí tus fichas <b>no pueden ser capturadas</b>. Para llegar a la meta necesitás la <b>tirada exacta</b>: si el dado se pasa, esa ficha no puede moverse.</p>`,
+ s:[LS({p0:[49,-1,-1,-1],dice:4},"Entrá a tu <b>camino final</b> con el 4.","Tu ficha va a pasar de la vuelta al camino de color.",(m,g)=>g.pcs[0][0]===53?true:"Mové la ficha que brilla.","✅ ¡En el camino final: ahí nadie te captura!"),LDST.end]},
+{lv:1,t:"Seises y turnos extra",x:`<p>Tenés <b>turno extra</b> cuando sacás un <b>6</b>, cuando <b>capturás</b> y cuando llevás una ficha a la <b>meta</b>. Pero <b>tres seises seguidos</b> hacen perder el turno.</p>`,
+ s:[LS({p0:[10,-1,-1,-1],dice:6},"Sacaste un 6: <b>jugalo</b> (sacá una ficha o avanzá) y vas a tirar de nuevo.","Cualquiera de las dos jugadas sirve.",(m,g)=>g.t===0&&g.dice===null?true:"Después de un 6 volvés a tirar.","✅ ¡Turno extra!")]},
+{lv:2,t:"Estrategia básica",x:`<ul><li><b>Sacá fichas</b> cuando puedas: tener varias en juego te da opciones.</li><li><b>Capturá</b> cuando puedas: le hacés perder mucho al rival.</li><li>Evitá quedar <b>1 a 6 casillas delante</b> de una ficha rival: te pueden capturar con un dado.</li><li>Descansá en las <b>estrellas</b> y en las salidas.</li><li>Llevá las fichas al <b>camino final</b> cuanto antes: ahí están a salvo.</li></ul>`,s:[]},
+{lv:2,t:"Examen final",x:`<p>Resolvé las tres situaciones: capturar, ir a una casilla segura y llegar a la meta.</p>`,s:[LDST.cap,LDST.safe,LDST.end]}
+];
+
+/* ============================ NEGOCIOS (tipo Monopoly) ============================ */
+const NCOL=["#e53935","#1e88e5","#43a047","#fb8c00"],GCOL=["#8d5524","#8fd3f4","#e84a9a","#f7941d","#e53935","#fdd835","#2e9d4f","#1e4fa3"];
+const SQS=[["Salida","go"],["Barracas","p",60,0,[2,10,30,90,160,250],50],["Comunidad","cc"],["Boedo","p",60,0,[4,20,60,180,320,450],50],["Impuesto a las ganancias","tax",200],["Estación Retiro","st",200],
+ ["Almagro","p",100,1,[6,30,90,270,400,550],50],["Fortuna","ch"],["Caballito","p",100,1,[6,30,90,270,400,550],50],["Flores","p",120,1,[8,40,100,300,450,600],50],["Cárcel","jail"],
+ ["Villa Crespo","p",140,2,[10,50,150,450,625,750],100],["Compañía de Luz","ut",150],["Chacarita","p",140,2,[10,50,150,450,625,750],100],["Colegiales","p",160,2,[12,60,180,500,700,900],100],["Estación Constitución","st",200],
+ ["San Telmo","p",180,3,[14,70,200,550,750,950],100],["Comunidad","cc"],["Monserrat","p",180,3,[14,70,200,550,750,950],100],["Balvanera","p",200,3,[16,80,220,600,800,1000],100],["Descanso","free"],
+ ["Belgrano","p",220,4,[18,90,250,700,875,1050],150],["Fortuna","ch"],["Núñez","p",220,4,[18,90,250,700,875,1050],150],["Saavedra","p",240,4,[20,100,300,750,925,1100],150],["Estación Once","st",200],
+ ["Palermo Hollywood","p",260,5,[22,110,330,800,975,1150],150],["Palermo Soho","p",260,5,[22,110,330,800,975,1150],150],["Aguas Corrientes","ut",150],["Palermo Chico","p",280,5,[24,120,360,850,1025,1200],150],["Ir a la cárcel","gojail"],
+ ["Recoleta","p",300,6,[26,130,390,900,1100,1275],200],["Barrio Norte","p",300,6,[26,130,390,900,1100,1275],200],["Comunidad","cc"],["Devoto","p",320,6,[28,150,450,1000,1200,1400],200],["Estación Liniers","st",200],
+ ["Fortuna","ch"],["Puerto Madero","p",350,7,[35,175,500,1100,1300,1500],200],["Impuesto al lujo","tax",100],["Costanera","p",400,7,[50,200,600,1400,1700,2000],200]];
+const NG=Array.from({length:8},()=>[]);SQS.forEach((x,i)=>{if(x[1]==="p")NG[x[3]].push(i)});const STN=[5,15,25,35],UTL=[12,28];
+const CHANCE=[{t:"Avanzá hasta la Salida y cobrá $200",f:"to",a:0},{t:"Avanzá hasta Puerto Madero",f:"to",a:37},{t:"Avanzá hasta San Telmo (si pasás por la Salida, cobrás $200)",f:"to",a:16},
+ {t:"Avanzá a la estación más cercana. Si tiene dueño, pagá el doble",f:"st"},{t:"Avanzá al servicio más cercano. Si tiene dueño, tirá los dados y pagá 10 veces lo que salga",f:"ut"},{t:"El banco te paga un dividendo de $50",f:"cash",a:50},
+ {t:"Salí gratis de la cárcel (guardá esta carta)",f:"jailcard"},{t:"Retrocedé 3 casillas",f:"back",a:3},{t:"Andá a la cárcel",f:"jail"},{t:"Reparaciones: pagá $25 por casa y $100 por hotel",f:"rep",a:[25,100]},
+ {t:"Multa por exceso de velocidad: pagá $15",f:"cash",a:-15},{t:"Viajá a la Estación Retiro (si pasás por la Salida, cobrás $200)",f:"to",a:5},{t:"Te eligen presidente del club: pagá $50 al banco",f:"cash",a:-50},{t:"Tu préstamo vence: cobrá $150",f:"cash",a:150}];
+const COMM=[{t:"Avanzá hasta la Salida y cobrá $200",f:"to",a:0},{t:"Error del banco a tu favor: cobrá $200",f:"cash",a:200},{t:"Honorarios médicos: pagá $50",f:"cash",a:-50},{t:"Vendiste una acción: cobrá $50",f:"cash",a:50},
+ {t:"Salí gratis de la cárcel (guardá esta carta)",f:"jailcard"},{t:"Andá a la cárcel",f:"jail"},{t:"Fondo de vacaciones: cobrá $100",f:"cash",a:100},{t:"Devolución de impuestos: cobrá $20",f:"cash",a:20},
+ {t:"Es tu cumpleaños: el banco te regala $30",f:"cash",a:30},{t:"Seguro de vida: cobrá $100",f:"cash",a:100},{t:"Gastos de hospital: pagá $100",f:"cash",a:-100},{t:"Pagá la escuela: $50",f:"cash",a:-50},
+ {t:"Cobrás $25 por servicios de consultoría",f:"cash",a:25},{t:"Reparaciones de calle: pagá $40 por casa y $115 por hotel",f:"rep",a:[40,115]},{t:"Ganaste un concurso: cobrá $10",f:"cash",a:10},{t:"Herencia: cobrá $100",f:"cash",a:100}];
+const JCH=CHANCE.findIndex(c=>c.f==="jailcard"),JCM=COMM.findIndex(c=>c.f==="jailcard");
+function negState(pl,o){o=o||{};const n=pl.length,dk=a=>shuffle(a.map((_,i)=>i));
+  return{players:pl,n,pos:Array(n).fill(0),cash:Array(n).fill(+o.cash||1500),own:{},houses:{},mort:{},jl:Array(n).fill(-1),jcCh:Array(n).fill(0),jcCm:Array(n).fill(0),bk:Array(n).fill(false),t:0,phase:"roll",dice:[0,0],dbl:0,extra:false,mul:0,cardUt:false,
+    debt:null,res:null,auc:null,trade:null,fix:null,chance:dk(CHANCE),comm:dk(COMM),supply:{h:32,H:12},short:o.short==="Corta",over:null,log:["¡Empieza la partida! Todos arrancan con $"+(+o.cash||1500)],lastMove:null}}
+const nlog=(g,t)=>{g.log=(g.log||[]).concat(t).slice(-6)},nn=(g,i)=>g.players[i].name;
+const rollDice=g=>{const f=g.fix;g.fix=null;return f?f.slice():[r6(),r6()]};
+function netw(g,i){let w=g.cash[i];for(const k in g.own)if(g.own[k]===i){const S=SQS[k];w+=g.mort[k]?S[2]/2:S[2];w+=(g.houses[k]||0)*(S[5]||0)}return w}
+function charge(g,from,to,amt,res,why){if(g.cash[from]>=amt){g.cash[from]-=amt;if(to!=null)g.cash[to]+=amt;nlog(g,"💸 "+nn(g,from)+" paga $"+amt+(to!=null?" a "+nn(g,to):"")+(why?" ("+why+")":""));return true}
+  g.debt={to,amt,why:why||""};g.res=res;g.phase="debt";nlog(g,"⚠️ "+nn(g,from)+" debe $"+amt+" y no le alcanza: tiene que juntar dinero");return false}
+const toAct=g=>{if(g.over)return;g.phase=g.extra&&g.jl[g.t]<0?"roll":"act"};
+function resume(g){const r=g.res;g.res=null;if(r&&r.k==="move")moveBy(g,g.t,r.n);else toAct(g)}
+function goJail(g,i){(g.mvs=g.mvs||[]).push({i,from:g.pos[i],to:10,k:"d"});g.pos[i]=10;g.jl[i]=0;g.extra=false;g.dbl=0;g.phase="act";nlog(g,"🚔 "+nn(g,i)+" va a la cárcel")}
+function moveBy(g,i,n){const from0=g.pos[i];let np=g.pos[i]+n;if(np>=40){g.cash[i]+=200;np-=40;nlog(g,"💰 "+nn(g,i)+" pasa por la Salida y cobra $200")}g.pos[i]=np;(g.mvs=g.mvs||[]).push({i,from:from0,to:np,k:"f"});landing(g)}
+function rentOf(g,pos,o){const S=SQS[pos],k=S[1];
+  if(k==="st"){const c=STN.filter(x=>g.own[x]===o).length;return 25*Math.pow(2,c-1)*(g.mul?2:1)}
+  if(k==="ut"){const c=UTL.filter(x=>g.own[x]===o).length;if(g.cardUt){const x=rollDice(g);g.dice=x;return 10*(x[0]+x[1])}return(g.dice[0]+g.dice[1])*(c===2?10:4)}
+  const h=g.houses[pos]||0;return h?S[4][h]:S[4][0]*(NG[S[3]].every(q=>g.own[q]===o)?2:1)}
+function landing(g){const i=g.t,pos=g.pos[i],S=SQS[pos],k=S[1];
+  if(k==="gojail"){goJail(g,i);return}
+  if(k==="tax"){if(charge(g,i,null,S[2],{k:"act"},S[0]))toAct(g);return}
+  if(k==="cc"||k==="ch"){draw(g,k==="cc"?"comm":"chance");return}
+  if(k==="p"||k==="st"||k==="ut"){const o=g.own[pos];
+    if(o===undefined){g.mul=0;g.cardUt=false;g.phase="buy";nlog(g,"📍 "+nn(g,i)+" cae en "+S[0]+" (en venta por $"+S[2]+")");return}
+    if(o===i||g.mort[pos]){g.mul=0;g.cardUt=false;nlog(g,"📍 "+nn(g,i)+" cae en "+S[0]+(o===i?" (es suya)":" (hipotecada: no se cobra)"));toAct(g);return}
+    const r=rentOf(g,pos,o);g.mul=0;g.cardUt=false;if(charge(g,i,o,r,{k:"act"},"alquiler de "+S[0]))toAct(g);return}
+  nlog(g,"📍 "+nn(g,i)+" cae en "+S[0]);toAct(g)}
+function draw(g,which){const i=g.t,deck=g[which],idx=deck.shift(),C=which==="chance"?CHANCE:COMM,c=C[idx];nlog(g,(which==="chance"?"❓ Fortuna: ":"📦 Comunidad: ")+c.t);
+  if(c.f!=="jailcard")deck.push(idx);
+  if(c.f==="to"){moveBy(g,i,(c.a-g.pos[i]+40)%40);return}
+  if(c.f==="st"){const d=STN.find(x=>x>g.pos[i]);g.mul=2;moveBy(g,i,((d===undefined?STN[0]:d)-g.pos[i]+40)%40);return}
+  if(c.f==="ut"){const d=UTL.find(x=>x>g.pos[i]);g.cardUt=true;moveBy(g,i,((d===undefined?UTL[0]:d)-g.pos[i]+40)%40);return}
+  if(c.f==="back"){const nb=(g.pos[i]-c.a+40)%40;(g.mvs=g.mvs||[]).push({i,from:g.pos[i],to:nb,k:"d"});g.pos[i]=nb;landing(g);return}
+  if(c.f==="jail"){goJail(g,i);return}
+  if(c.f==="jailcard"){(which==="chance"?g.jcCh:g.jcCm)[i]++;toAct(g);return}
+  if(c.f==="cash"){if(c.a>=0){g.cash[i]+=c.a;toAct(g)}else if(charge(g,i,null,-c.a,{k:"act"},"carta"))toAct(g);return}
+  if(c.f==="rep"){let h=0,H=0;for(const k in g.own)if(g.own[k]===i){const x=g.houses[k]||0;if(x===5)H++;else h+=x}const amt=h*c.a[0]+H*c.a[1];if(!amt||charge(g,i,null,amt,{k:"act"},"reparaciones"))toAct(g)}}
+function negRoll(g){const i=g.t,[a,b]=rollDice(g);g.dice=[a,b];g.rn=Date.now();const dbl=a===b;nlog(g,"🎲 "+nn(g,i)+" sacó "+a+" y "+b+(dbl?" (doble)":""));
+  if(g.jl[i]>=0){if(dbl){g.jl[i]=-1;g.extra=false;nlog(g,"🔓 Sacó doble: sale de la cárcel");moveBy(g,i,a+b);return}
+    g.jl[i]++;g.extra=false;if(g.jl[i]>=3){nlog(g,"Tercer intento fallido: paga $50 y sale");g.jl[i]=-1;if(charge(g,i,null,50,{k:"move",n:a+b},"cárcel"))moveBy(g,i,a+b);return}
+    nlog(g,"Sigue en la cárcel");g.phase="act";return}
+  if(dbl){g.dbl++;if(g.dbl>=3){nlog(g,"Tres dobles seguidos");goJail(g,i);return}g.extra=true}else{g.dbl=0;g.extra=false}
+  moveBy(g,i,a+b)}
+function endTurn(g){let t=g.t;do{t=(t+1)%g.n}while(g.bk[t]);g.t=t;g.phase="roll";g.dbl=0;g.extra=false;g.dice=[0,0]}
+function startAuction(g){const i=g.t,order=[];for(let k=1;k<=g.n;k++){const j=(i+k)%g.n;if(!g.bk[j])order.push(j)}g.auc={sq:g.pos[i],bid:0,hi:-1,order,out:[],cur:order[0]};g.phase="auction";nlog(g,"🔨 Subasta de "+SQS[g.pos[i]][0])}
+function aucNext(g){const A=g.auc,act=A.order.filter(x=>!A.out.includes(x)),cand=A.hi>=0?act.filter(x=>x!==A.hi):act;
+  if(!cand.length){if(A.hi>=0){g.cash[A.hi]-=A.bid;g.own[A.sq]=A.hi;nlog(g,"🏷️ "+nn(g,A.hi)+" gana la subasta de "+SQS[A.sq][0]+" por $"+A.bid)}else nlog(g,"Nadie ofertó: queda sin dueño");g.auc=null;toAct(g);return}
+  const idx=A.order.indexOf(A.cur);for(let k=1;k<=A.order.length;k++){const c=A.order[(idx+k)%A.order.length];if(cand.includes(c)){A.cur=c;return}}}
+const unCost=p=>Math.ceil(p/2*11/10);
+const gErr=(g,i,sq,k)=>{const S=SQS[sq];if(!S||!["p","st","ut"].includes(S[1])||g.own[sq]!==i)return"No es tu propiedad";return null};
+function bErr(g,i,sq){const e=gErr(g,i,sq);if(e)return e;const S=SQS[sq];if(S[1]!=="p")return"Solo se construye en barrios";const grp=NG[S[3]];if(!grp.every(q=>g.own[q]===i))return"Necesitás todo el grupo de color";if(grp.some(q=>g.mort[q]))return"Hay una propiedad hipotecada en el grupo";
+  const h=g.houses[sq]||0;if(h>=5)return"Ya tiene hotel";if(grp.some(q=>(g.houses[q]||0)<h))return"Construí parejo: primero en las otras propiedades del grupo";if(h<4&&g.supply.h<=0)return"No quedan casas en el banco";if(h===4&&g.supply.H<=0)return"No quedan hoteles";if(g.cash[i]<S[5])return"No tenés $"+S[5];return null}
+function sErr(g,i,sq){const e=gErr(g,i,sq);if(e)return e;const S=SQS[sq],h=g.houses[sq]||0;if(!h)return"No hay casas para vender";if(NG[S[3]].some(q=>(g.houses[q]||0)>h))return"Vendé parejo: primero en las otras propiedades del grupo";if(h===5&&g.supply.h<4)return"No hay casas para reemplazar el hotel";return null}
+function mErr(g,i,sq){const e=gErr(g,i,sq);if(e)return e;if(g.mort[sq])return"Ya está hipotecada";const S=SQS[sq];if(S[1]==="p"&&NG[S[3]].some(q=>g.houses[q]))return"Primero vendé las casas del grupo";return null}
+function uErr(g,i,sq){const e=gErr(g,i,sq);if(e)return e;if(!g.mort[sq])return"No está hipotecada";const c=unCost(SQS[sq][2]);if(g.cash[i]<c)return"Necesitás $"+c;return null}
+function goBankrupt(g,i,cr){let sold=0;for(const k in g.own)if(g.own[k]===i){const h=g.houses[k]||0;if(h){sold+=h===5?SQS[k][5]*5/2:h*SQS[k][5]/2;if(h===5)g.supply.H++;else g.supply.h+=h;delete g.houses[k]}}
+  g.cash[i]+=sold;
+  for(const k in g.own)if(g.own[k]===i){if(cr!=null)g.own[k]=cr;else{delete g.own[k];delete g.mort[k]}}
+  if(cr!=null){g.cash[cr]+=g.cash[i];g.jcCh[cr]+=g.jcCh[i];g.jcCm[cr]+=g.jcCm[i]}else{if(g.jcCh[i])g.chance.push(JCH);if(g.jcCm[i])g.comm.push(JCM)}
+  g.cash[i]=0;g.jcCh[i]=0;g.jcCm[i]=0;g.bk[i]=true;g.debt=null;g.res=null;nlog(g,"💥 "+nn(g,i)+" quiebra"+(cr!=null?" y le deja todo a "+nn(g,cr):""));
+  const alive=g.players.map((_,j)=>j).filter(j=>!g.bk[j]);
+  if(alive.length<=1){g.over={w:alive[0],why:"último jugador en pie"};return}
+  if(g.short){const w=alive.reduce((a,b)=>netw(g,b)>netw(g,a)?b:a);g.over={w,why:"partida corta: gana el mayor patrimonio ($"+netw(g,w)+")"};return}
+  endTurn(g)}
+function tradeOk(g,T){if(T.to===T.from||g.bk[T.to])return"Elegí otro jugador";if(!T.gf.length&&!T.gt.length&&!T.mf&&!T.mt)return"El intercambio está vacío";
+  const chk=(list,who)=>{for(const q of list){const S=SQS[q];if(!S||g.own[q]!==who)return"Una propiedad ya no es del jugador indicado";if(g.mort[q])return"Las propiedades hipotecadas no se pueden intercambiar";if(S[1]==="p"&&NG[S[3]].some(x=>g.houses[x]))return"Primero hay que vender las casas del grupo"}return null};
+  return chk(T.gf,T.from)||chk(T.gt,T.to)||(T.mf>g.cash[T.from]?"No tenés ese dinero":null)||(T.mt>g.cash[T.to]?nn(g,T.to)+" no tiene ese dinero":null)}
+function negAct(g,me,a,p){if(g.over)return"La partida terminó";const wi=g.players.findIndex(x=>x.id===me);if(wi<0)return"No sos parte de esta partida";if(g.bk[wi])return"Estás en quiebra";
+  g.lastMove={a,p};g.mvs=[];
+  if(g.trade){if(wi!==g.trade.to)return"Esperando la respuesta al intercambio";const T=g.trade;
+    if(a==="tradeDecline"){nlog(g,"✖ "+nn(g,T.to)+" rechazó el intercambio");g.trade=null;return}
+    if(a==="tradeAccept"){const e=tradeOk(g,T);if(e){g.trade=null;return e}T.gf.forEach(q=>g.own[q]=T.to);T.gt.forEach(q=>g.own[q]=T.from);g.cash[T.from]+=T.mt-T.mf;g.cash[T.to]+=T.mf-T.mt;nlog(g,"🤝 Intercambio cerrado entre "+nn(g,T.from)+" y "+nn(g,T.to));g.trade=null;return}
+    return"Respondé el intercambio"}
+  if(g.auc){if(wi!==g.auc.cur)return"No es tu turno en la subasta";
+    if(a==="bid"){const x=+p;if(!(x>g.auc.bid))return"Tenés que superar la oferta actual";if(x>g.cash[wi])return"No te alcanza el dinero";g.auc.bid=x;g.auc.hi=wi;nlog(g,"🔨 "+nn(g,wi)+" ofrece $"+x);aucNext(g);return}
+    if(a==="pass"){g.auc.out.push(wi);aucNext(g);return}return"Ofertá o pasá"}
+  if(wi!==g.t)return"No es tu turno";const i=wi,mg={build:bErr,sell:sErr,mortgage:mErr,unmortgage:uErr}[a];
+  if(mg){if(!["roll","act","debt"].includes(g.phase))return"Ahora no podés administrar propiedades";const e=mg(g,i,p);if(e)return e;const S=SQS[p];
+    if(a==="build"){const h=g.houses[p]||0;g.cash[i]-=S[5];if(h===4){g.supply.h+=4;g.supply.H--}else g.supply.h--;g.houses[p]=h+1;nlog(g,"🏠 "+nn(g,i)+" construye en "+S[0])}
+    if(a==="sell"){const h=g.houses[p];g.cash[i]+=S[5]/2;if(h===5){g.supply.H++;g.supply.h-=4}else g.supply.h++;g.houses[p]=h-1;if(!g.houses[p])delete g.houses[p];nlog(g,"🏚️ "+nn(g,i)+" vende una casa de "+S[0])}
+    if(a==="mortgage"){g.cash[i]+=S[2]/2;g.mort[p]=true;nlog(g,"🏦 "+nn(g,i)+" hipoteca "+S[0]+" y cobra $"+S[2]/2)}
+    if(a==="unmortgage"){g.cash[i]-=unCost(S[2]);delete g.mort[p];nlog(g,"🏦 "+nn(g,i)+" deshipoteca "+S[0])}
+    if(g.phase==="debt"&&g.cash[i]>=g.debt.amt)negAct(g,me,"payDebt");return}
+  if(a==="tradeOffer"){if(!["roll","act"].includes(g.phase))return"Ahora no podés ofrecer un intercambio";const T={from:i,to:+p.to,gf:p.gf.map(Number),gt:p.gt.map(Number),mf:+p.mf||0,mt:+p.mt||0},e=tradeOk(g,T);if(e)return e;g.trade=T;nlog(g,"🤝 "+nn(g,i)+" le propone un intercambio a "+nn(g,T.to));return}
+  if(a==="roll"){if(g.phase!=="roll")return"Ahora no se pueden tirar los dados";negRoll(g);return}
+  if(a==="payJail"){if(g.phase!=="roll"||g.jl[i]<0)return"No estás en la cárcel";if(g.cash[i]<50)return"No te alcanza para pagar $50";g.cash[i]-=50;g.jl[i]=-1;nlog(g,"🔓 "+nn(g,i)+" paga $50 y sale de la cárcel");return}
+  if(a==="useCard"){if(g.phase!=="roll"||g.jl[i]<0)return"No estás en la cárcel";if(g.jcCh[i]>0){g.jcCh[i]--;g.chance.push(JCH)}else if(g.jcCm[i]>0){g.jcCm[i]--;g.comm.push(JCM)}else return"No tenés cartas de salida";g.jl[i]=-1;nlog(g,"🔓 "+nn(g,i)+" usa su carta y sale de la cárcel");return}
+  if(a==="buy"){if(g.phase!=="buy")return"No hay nada para comprar";const S=SQS[g.pos[i]];if(g.cash[i]<S[2])return"No te alcanza el dinero";g.cash[i]-=S[2];g.own[g.pos[i]]=i;nlog(g,"🏷️ "+nn(g,i)+" compra "+S[0]+" por $"+S[2]);toAct(g);return}
+  if(a==="decline"){if(g.phase!=="buy")return"No hay nada para subastar";startAuction(g);return}
+  if(a==="end"){if(g.phase!=="act")return"Todavía no podés terminar el turno";endTurn(g);return}
+  if(a==="payDebt"){if(g.phase!=="debt")return"No tenés deudas";const D=g.debt;if(g.cash[i]<D.amt)return"Todavía no te alcanza: hipotecá o vendé casas";g.cash[i]-=D.amt;if(D.to!=null)g.cash[D.to]+=D.amt;g.debt=null;nlog(g,"✅ "+nn(g,i)+" pagó su deuda de $"+D.amt);resume(g);return}
+  if(a==="bankrupt"){if(g.phase!=="debt")return"Solo podés declararte en quiebra si tenés una deuda";goBankrupt(g,i,g.debt.to);return}
+  return"Acción inválida"}
+function sqInfo(g,sq){const S=SQS[sq],o=g.own[sq];let t=`<b>${esc(S[0])}</b>`;
+  if(S[1]==="p")t+=` · grupo ${["marrón","celeste","rosa","naranja","rojo","amarillo","verde","azul"][S[3]]} · precio $${S[2]}<br>Alquiler: $${S[4][0]} · con grupo completo $${S[4][0]*2}<br>1 casa $${S[4][1]} · 2 casas $${S[4][2]} · 3 casas $${S[4][3]} · 4 casas $${S[4][4]} · hotel $${S[4][5]}<br>Cada casa cuesta $${S[5]} · hipoteca $${S[2]/2}`;
+  else if(S[1]==="st")t+=` · precio $200<br>Alquiler: $25 (1), $50 (2), $100 (3), $200 (4 estaciones) · hipoteca $100`;
+  else if(S[1]==="ut")t+=` · precio $150<br>Alquiler: 4 veces los dados (1 servicio) o 10 veces (2 servicios) · hipoteca $75`;
+  else t+={go:" · al pasar cobrás $200",jail:" · Cárcel / de visita",free:" · descanso: no pasa nada",gojail:" · ¡directo a la cárcel!",tax:" · pagás $"+S[2],cc:" · sacás una carta de Comunidad",ch:" · sacás una carta de Fortuna"}[S[1]]||"";
+  if(o!==undefined)t+=`<br>Dueño: <b style="color:${NCOL[o]}">${esc(nn(g,o))}</b>${g.mort[sq]?" (hipotecada)":""}${g.houses[sq]?" · "+(g.houses[sq]===5?"hotel":g.houses[sq]+" casa(s)"):""}`;
+  return `<div class="pan">${t}</div>`}
+function negUI(U,a,p,g,me){
+  if(a==="u_nq"){U.info=U.info===p?null:p;return}
+  if(g.over||g.trade||g.auc||g.players[g.t].id!==me)return;
+  const T=U.tr;
+  if(a==="u_tropen"){U.tr={to:null,gf:[],gt:[],mf:0,mt:0};return}if(a==="u_trclose"){U.tr=null;return}if(!T)return;
+  if(a==="u_trto"){T.to=p;T.gt=[];return}
+  if(a==="u_trgf"||a==="u_trgt"){const l=a==="u_trgf"?T.gf:T.gt,i=l.indexOf(p);if(i<0)l.push(p);else l.splice(i,1);return}
+  if(a==="u_trmf"){T.mf=Math.max(0,T.mf+p);return}if(a==="u_trmt"){T.mt=Math.max(0,T.mt+p);return}
+  if(a==="u_trsend"){if(T.to==null)return;U.tr=null;return{go:["tradeOffer",{to:T.to,gf:T.gf,gt:T.gt,mf:T.mf,mt:T.mt}]}}}
+function negBoard(g,U,o){o=o||{};const G=GAMES.negocios,ti=g.auc?g.auc.cur:g.trade?g.trade.to:g.t,mine=o.me===undefined||o.me===g.players[ti].id,i=g.t,live=o.interactive!==false;
+  const pos=k=>k<=10?[10,10-k]:k<=20?[20-k,0]:k<=30?[0,k-20]:[k-30,10];
+  let h=`<div class="nbd">`;
+  for(let k=0;k<40;k++){const S=SQS[k],[r,c]=pos(k),side=r===0?"t":r===10?"b":c===0?"l":"r",ow=g.own[k],hs=g.houses[k]||0;
+    const lbl=S[1]==="p"?"$"+S[2]:S[1]==="st"?"🚂":S[1]==="ut"?(k===12?"💡":"💧"):S[1]==="cc"?"📦":S[1]==="ch"?"❓":S[1]==="tax"?"💸$"+S[2]:S[1]==="go"?"SALIDA":S[1]==="jail"?"🚔":S[1]==="free"?"🅿️":"👮";
+    const band=S[1]==="p"?`<span class="nb ${side}" style="background:${GCOL[S[3]]}">${hs===5?"<u class='H'></u>":"<u></u>".repeat(hs)}</span>`:"";
+    h+=`<div class="nq ${g.mort[k]?"mt":""} ${U.info===k?"info":""}" style="grid-row:${r+1};grid-column:${c+1};${ow!==undefined?`outline:3px solid ${NCOL[ow]};outline-offset:-3px;`:""}" data-a="u_nq" data-p="${k}">${band}<span style="z-index:1;margin-${side==="t"?"bottom":side==="b"?"top":side==="l"?"right":"left"}:${S[1]==="p"?"28%":"0"}">${lbl}</span></div>`}
+  const d=g.dice;const ntl=`<div class="ntl">${g.players.map((_,j)=>j).filter(j=>!g.bk[j]).map(j=>{const[r,c]=pos(g.pos[j]),sl=[[.08,.08],[.58,.08],[.08,.58],[.58,.58]][j%4];return `<i class="ntk" data-pi="${j}" style="left:${(c+sl[0])/11*100}%;top:${(r+sl[1])/11*100}%;background:${NCOL[j]}">${j+1}</i>`}).join("")}</div>`;h+=`<div class="nbc"><b class="tt">NEGOCIOS</b><span>${d[0]?die3d(d[0],34,"")+die3d(d[1],34,""):"🎲"}</span><span>${g.over?"Fin de la partida":"Turno de <b style='color:"+NCOL[i]+"'>"+esc(nn(g,i))+"</b>"}</span><span class="mut" style="font-size:.8em">${esc((g.log||[]).slice(-1)[0]||"")}</span></div>${ntl}</div>`;
+  if(!live||g.over)return h+(U.info!=null?sqInfo(g,U.info):"");
+  const B=(a,t,c,p)=>`<button class="${c||""}" data-a="${a}"${p!==undefined?` data-p='${JSON.stringify(p)}'`:""}>${t}</button> `,S0=SQS[g.pos[i]],nmx=x=>esc(nn(g,x));
+  if(!mine)return h+`<div class="pan mut">Esperando a ${nmx(ti)}…</div>`+(U.info!=null?sqInfo(g,U.info):"");
+  const tt=(l,m)=>(l.map(q=>esc(SQS[q][0])).join(", ")||"")+(m?(l.length?" + ":"")+"$"+m:"")||"nada";
+  if(g.trade){const T=g.trade;return h+`<div class="pan"><b>🤝 ${nmx(T.from)} le propone a ${nmx(T.to)} un intercambio</b><div>Ofrece: ${tt(T.gf,T.mf)}</div><div>Pide: ${tt(T.gt,T.mt)}</div><div class="mut">Responde ${nmx(T.to)}.</div>${B("tradeAccept","✅ Aceptar")}${B("tradeDecline","✖ Rechazar","sec")}</div>`}
+  if(g.auc){const A=g.auc,S=SQS[A.sq];return h+`<div class="pan"><b>🔨 Subasta: ${esc(S[0])}</b> (precio $${S[2]})<div>Oferta actual: <b>$${A.bid}</b> ${A.hi>=0?"de "+nmx(A.hi):"(nadie ofertó)"}</div><div class="mut">Le toca a ${nmx(A.cur)} · tiene $${g.cash[A.cur]}</div>${[10,50,100].map(x=>g.cash[A.cur]>=A.bid+x?B("bid","+$"+x+" → $"+(A.bid+x),"",A.bid+x):"").join("")}${B("pass","Pasar","sec")}</div>`}
+  let ph="";
+  if(g.phase==="roll"){const jl=g.jl[i]>=0;ph=jl?`<div class="mut">Estás en la cárcel (intento ${g.jl[i]+1} de 3). Pagá $50, usá una carta o intentá sacar doble.</div>`+(g.cash[i]>=50?B("payJail","Pagar $50 y salir"):"")+(g.jcCh[i]+g.jcCm[i]>0?B("useCard","Usar carta de salida"):"")+B("roll","🎲 Tirar (doble = libre)"):B("roll","🎲 Tirar los dados")+(g.extra?`<span class="mut">¡Sacaste doble! Tirás de nuevo.</span>`:"")}
+  else if(g.phase==="buy")ph=`<b>${esc(S0[0])}</b> está en venta por <b>$${S0[2]}</b> (tenés $${g.cash[i]}).<br>`+(g.cash[i]>=S0[2]?B("buy","Comprar por $"+S0[2]):"")+B("decline","Subastar","sec");
+  else if(g.phase==="act")ph=B("end","Terminar turno ▶");
+  else if(g.phase==="debt"){const D=g.debt;ph=`<b>Debés $${D.amt}</b> a ${D.to==null?"el banco":nmx(D.to)} (${esc(D.why)}) y tenés $${g.cash[i]}.<br>Hipotecá propiedades o vendé casas para juntar el dinero.<br>`+(g.cash[i]>=D.amt?B("payDebt","Pagar $"+D.amt):"")+B("bankrupt","Declararme en quiebra","sec")}
+  h+=`<div class="pan ${g.phase==="debt"?"bad":""}">${ph}</div>`;
+  const mine2=Object.keys(g.own).map(Number).filter(k=>g.own[k]===i).sort((x,y)=>x-y),can=["roll","act","debt"].includes(g.phase);
+  if(mine2.length&&can){h+=`<details ${o.me===undefined||g.phase==="debt"?"open":""}><summary>🏠 Mis propiedades (${mine2.length})</summary><div class="pan">`+mine2.map(k=>{const S=SQS[k],hs=g.houses[k]||0;
+    return `<div style="margin:6px 0"><span style="color:${S[1]==="p"?GCOL[S[3]]:"#666"}">■</span> <b>${esc(S[0])}</b> <span class="mut">${g.mort[k]?"hipotecada":hs===5?"hotel":hs?hs+" casa(s)":""}</span><br>`
+      +(S[1]==="p"&&!bErr(g,i,k)?B("build","Construir $"+S[5],"sec",k):"")+(hs&&!sErr(g,i,k)?B("sell","Vender casa +$"+S[5]/2,"sec",k):"")+(!mErr(g,i,k)?B("mortgage","Hipotecar +$"+S[2]/2,"sec",k):"")+(g.mort[k]&&!uErr(g,i,k)?B("unmortgage","Deshipotecar $"+unCost(S[2]),"sec",k):"")+`</div>`}).join("")+`</div></details>`}
+  if(["roll","act"].includes(g.phase)&&g.players.filter((_,j)=>!g.bk[j]).length>1){const T=U.tr;
+    if(!T)h+=`<div class="row">${B("u_tropen","🤝 Proponer intercambio","sec")}</div>`;
+    else{const others=g.players.map((_,j)=>j).filter(j=>j!==i&&!g.bk[j]),mp=Object.keys(g.own).map(Number).filter(k=>g.own[k]===i).sort((x,y)=>x-y),tp=T.to!=null?Object.keys(g.own).map(Number).filter(k=>g.own[k]===T.to).sort((x,y)=>x-y):[];
+      const chips=(l,sel,a)=>l.map(k=>`<span class="chip ${sel.includes(k)?"on":""}" data-a="${a}" data-p="${k}">${esc(SQS[k][0])}</span>`).join("")||`<span class="mut">—</span>`;
+      h+=`<div class="pan"><b>🤝 Intercambio</b><div>Con: ${others.map(j=>`<span class="chip ${T.to===j?"on":""}" data-a="u_trto" data-p="${j}" style="border-color:${NCOL[j]}">${nmx(j)}</span>`).join("")}</div>
+      <div class="mut">Vos das:</div><div>${chips(mp,T.gf,"u_trgf")}<br>Dinero: <b>$${T.mf}</b> <span class="chip" data-a="u_trmf" data-p="-50">−50</span><span class="chip" data-a="u_trmf" data-p="50">+50</span><span class="chip" data-a="u_trmf" data-p="-10">−10</span><span class="chip" data-a="u_trmf" data-p="10">+10</span></div>
+      <div class="mut">Pedís:</div><div>${T.to!=null?chips(tp,T.gt,"u_trgt"):`<span class="mut">Elegí con quién</span>`}<br>Dinero: <b>$${T.mt}</b> <span class="chip" data-a="u_trmt" data-p="-50">−50</span><span class="chip" data-a="u_trmt" data-p="50">+50</span><span class="chip" data-a="u_trmt" data-p="-10">−10</span><span class="chip" data-a="u_trmt" data-p="10">+10</span></div>
+      ${B("u_trsend","Enviar propuesta","",undefined)}${B("u_trclose","Cancelar","sec")}</div>`}}
+  return h+(U.info!=null?sqInfo(g,U.info):"")}
+function negView(g,me,U,o){o=o||{};const G=GAMES.negocios,P=g.players;
+  const st=g.over?`<div class="pan win">🏆 ¡Gana ${esc(nn(g,g.over.w))}! · ${esc(g.over.why)}</div>`:"";
+  const pl=`<div class="row">${P.map((p,j)=>`<div class="pan pl ${!g.over&&g.t===j&&!g.bk[j]?"me":""}" style="${g.bk[j]?"opacity:.45":""}"><b style="color:${NCOL[j]}">●</b> <b>${esc(p.name)}</b>${g.bk[j]?" ❌":""}<br><span class="mut">$${g.cash[j]} · ${Object.keys(g.own).filter(k=>g.own[k]===j).length} prop.${g.jl[j]>=0?" · 🚔":""}${g.jcCh[j]+g.jcCm[j]?" · 🎟️"+(g.jcCh[j]+g.jcCm[j]):""}</span></div>`).join("")}</div>`;
+  const ac=g.over?`<button data-a="rematch">🔁 Revancha</button> <button class="sec" data-a="home">Salir</button>`:"";
+  return `<button class="sec" data-a="home">← Salir</button>`+st+pl+negBoard(g,U,{me}).replace(/^/,"")+`<div class="row">${ac}</div><div class="mut" style="margin-top:8px">${(g.log||[]).map(esc).join("<br>")}</div>`}
+function negFrom(sp){const g=negState([{id:"w",name:"Vos"},{id:"b",name:"Rival"}]);if(sp.chance)g.chance=sp.chance.concat(g.chance.filter(x=>!sp.chance.includes(x)));Object.assign(g,clone(sp.g||{}));if(g.jcCh.some(x=>x))g.chance=g.chance.filter(x=>x!==JCH);if(g.jcCm.some(x=>x))g.comm=g.comm.filter(x=>x!==JCM);return g}
+const NS=(g,q,h,ok,good,sol,x)=>({n:{g,...(x||{})},q,h,mk:[],ok,good,sol:sol||[]});
+const NST={
+ buy:NS({pos:[3,0],phase:"buy"},"Caíste en <b>Boedo</b> y nadie la compró. <b>Comprala</b>.","Tocá «Comprar» en el panel de abajo.",(m,g)=>g.own[3]===0?true:"Comprá la propiedad con el botón «Comprar».","✅ ¡Boedo es tuya! Cada vez que alguien caiga ahí te paga alquiler.",[["buy"]]),
+ rent:NS({own:{3:1},fix:[1,2]},"Tirá los dados: vas a caer en una propiedad de tu rival y vas a <b>pagar alquiler</b>.","Tocá «Tirar los dados».",(m,g)=>g.cash[0]===1496?true:"Tirá los dados para ver qué pasa.","✅ Pagaste $4 de alquiler a tu rival.",[["roll"]]),
+ build:NS({own:{1:0,3:0}},"Tenés el grupo marrón completo. <b>Construí una casa</b> en Barracas y otra en Boedo.","Abrí «Mis propiedades» y tocá «Construir». Tenés que construir parejo.",(m,g)=>(g.houses[1]===1&&g.houses[3]===1)?true:"cont","✅ ¡Dos casas! Ahora el alquiler es mucho mayor.",[["build",1],["build",3]]),
+ mort:NS({own:{5:0},cash:[100,1500]},"Estás corto de plata. <b>Hipotecá</b> la Estación Retiro para cobrar $100.","En «Mis propiedades» tocá «Hipotecar».",(m,g)=>g.mort[5]?true:"Hipotecá la Estación Retiro.","✅ Cobraste $100. Mientras esté hipotecada no cobra alquiler.",[["mortgage",5]]),
+ unmort:NS({own:{5:0},mort:{5:true},cash:[300,1500]},"Ya tenés plata: <b>deshipotecá</b> la Estación Retiro (cuesta $110: el valor más 10%).","En «Mis propiedades» tocá «Deshipotecar».",(m,g)=>!g.mort[5]?true:"Deshipotecá la Estación Retiro.","✅ Recuperaste la propiedad.",[["unmortgage",5]]),
+ jail:NS({jl:[0,-1],pos:[10,0]},"Estás en la <b>cárcel</b>. Pagá $50 para salir.","Tocá «Pagar $50 y salir».",(m,g)=>g.jl[0]===-1&&g.cash[0]===1450?true:"Pagá los $50 para salir.","✅ ¡Libre!",[["payJail"]]),
+ trade:NS({own:{1:0,3:1}},"Querés completar el grupo marrón. <b>Proponele a tu rival</b> $100 por Boedo (Barracas la tenés vos).","Tocá «Proponer intercambio», elegí al Rival, marcá «Boedo» en «Pedís», poné $100 en tu dinero y «Enviar propuesta».",(m,g)=>g.trade&&g.trade.gt.includes(3)?true:"Pedí Boedo y ofrecé dinero a cambio.","✅ ¡Propuesta enviada!",[["tradeOffer",{to:1,gf:[],gt:[3],mf:100,mt:0}]]),
+ accept:NS({own:{1:0,3:1},trade:{from:0,to:1,gf:[],gt:[3],mf:100,mt:0}},"Ahora sos el <b>Rival</b> y recibís la propuesta: $100 a cambio de Boedo. <b>Aceptala</b>.","Tocá «Aceptar».",(m,g)=>g.own[3]===0?true:"Aceptá la propuesta.","✅ ¡Intercambio cerrado! El grupo marrón quedó completo.",[["tradeAccept"]])};
+const NL=[
+{lv:0,t:"El tablero y el objetivo",x:`<p>Es un juego de <b>comprar propiedades y cobrar alquileres</b>. Cada jugador empieza con <b>$1.500</b>. Se avanza tirando <b>dos dados</b> por las 40 casillas del tablero. <b>Gana</b> el último jugador que no quiebra.</p><p>Tocá cualquier casilla del tablero para ver su información (precio, alquileres, dueño).</p>`,
+ s:[NS({fix:[1,2]},"Tirá los dados (te va a salir un 1 y un 2).","Tocá «Tirar los dados».",(m,g)=>g.phase==="buy"?true:"Tocá «Tirar los dados».","✅ ¡Caíste en Boedo, una propiedad libre!",[["roll"]])]},
+{lv:0,t:"Comprar propiedades",x:`<p>Si caés en una propiedad <b>sin dueño</b> podés <b>comprarla</b> al precio de la casilla. Desde ese momento, cada jugador que caiga ahí te paga <b>alquiler</b>. Las propiedades son de tres tipos: <b>barrios</b> (de colores), <b>estaciones</b> y <b>servicios</b>.</p>`,s:[NST.buy]},
+{lv:0,t:"Alquileres",x:`<p>Cuando caés en una propiedad ajena tenés que pagar <b>alquiler</b> al dueño (si no está hipotecada). En los barrios depende de las casas; en las <b>estaciones</b> sube con cuántas tenga el dueño ($25, $50, $100, $200); en los <b>servicios</b> es 4 o 10 veces lo que salió en los dados.</p>`,
+ s:[NST.rent,NS({own:{3:0},t:1,pos:[0,0],fix:[1,2]},"Ahora tirá por tu rival: va a caer en <b>tu</b> propiedad y te va a pagar a vos.","Tocá «Tirar los dados» (juega el Rival).",(m,g)=>g.cash[0]===1504?true:"Tirá los dados del rival.","✅ ¡Cobraste $4 de alquiler!",[["roll"]])]},
+{lv:0,t:"Subastas",x:`<p>Si no querés (o no podés) comprar una propiedad en la que caíste, se <b>subasta</b> entre todos los jugadores, incluso vos. Cada uno ofrece más o pasa; gana la oferta más alta y la propiedad se paga a ese precio.</p>`,
+ s:[NS({pos:[3,0],phase:"buy"},"Decidí <b>no comprar</b>: mandala a subasta.","Tocá «Subastar».",(m,g)=>g.phase==="auction"?true:"Tocá «Subastar».","✅ ¡Empezó la subasta!",[["decline"]]),
+  NS({pos:[3,0],phase:"auction",auc:{sq:3,bid:0,hi:-1,order:[1,0],out:[],cur:1}},"Es la subasta de Boedo. Hacé una <b>oferta</b> (por ejemplo +$50).","Tocá uno de los botones de oferta.",(m,g)=>g.auc&&g.auc.bid>0?true:"Ofertá algo.","✅ ¡Oferta hecha! Gana quien ofrezca más cuando los demás pasen.",[["bid",10]])]},
+{lv:1,t:"Grupos de color",x:`<p>Si tenés <b>todas las propiedades de un mismo color</b> (un «monopolio»), el alquiler de las que no tienen casas se <b>duplica</b> y además podés <b>construir</b>. ¡Por eso conviene intercambiar propiedades con otros jugadores!</p>`,
+ s:[NS({pos:[3,0],phase:"buy",own:{1:0}},"Ya tenés Barracas. <b>Comprá</b> Boedo y completá el grupo marrón.","Tocá «Comprar».",(m,g)=>g.own[3]===0?true:"Comprá Boedo.","✅ ¡Grupo completo!",[["buy"]]),
+  NS({own:{1:0,3:0},t:1,pos:[0,38],fix:[1,2]},"Con el grupo completo, el alquiler se duplica. Tirá por el Rival: va a caer en Barracas.","Tocá «Tirar los dados».",(m,g)=>g.cash[0]===1504?true:"Tirá los dados.","✅ ¡Barracas rindió $4 en lugar de $2!",[["roll"]])]},
+{lv:1,t:"Construir casas y hoteles",x:`<p>Con el grupo completo podés construir <b>casas</b> (hasta 4 por propiedad) y después un <b>hotel</b>. Hay que construir <b>parejo</b>: no podés poner una segunda casa en una propiedad hasta que todas las del grupo tengan una. Cada casa cuesta lo que indica la propiedad y sube muchísimo el alquiler.</p>`,s:[NST.build]},
+{lv:1,t:"Hipotecas",x:`<p>Si necesitás plata podés <b>hipotecar</b> una propiedad: cobrás la <b>mitad de su precio</b>, pero no cobra alquiler mientras esté hipotecada. Para recuperarla pagás el valor hipotecado <b>más 10%</b>. No se puede hipotecar si hay casas en el grupo: primero hay que venderlas (a la mitad de lo que costaron).</p>`,s:[NST.mort,NST.unmort]},
+{lv:1,t:"La cárcel",x:`<p>Vas a la <b>cárcel</b> si caés en «Ir a la cárcel», si sacás una carta que lo indica o si sacás <b>tres dobles seguidos</b>. Para salir: pagá <b>$50</b>, usá una carta de «Salí gratis», o intentá sacar un <b>doble</b> (hasta 3 turnos; al tercero pagás $50). Desde la cárcel igual podés cobrar alquileres.</p>`,
+ s:[NST.jail,NS({jl:[0,-1],pos:[10,0],jcCh:[1,0]},"Tenés una carta de «Salí gratis de la cárcel». <b>Usala</b>.","Tocá «Usar carta de salida».",(m,g)=>g.jl[0]===-1&&g.jcCh[0]===0?true:"Usá la carta.","✅ ¡Salís sin pagar!",[["useCard"]]),
+  NS({jl:[0,-1],pos:[10,0],fix:[3,3]},"Probá salir sacando un <b>doble</b> (te va a salir 3 y 3).","Tocá «Tirar (doble = libre)».",(m,g)=>g.jl[0]===-1?true:"Tirá los dados.","✅ ¡Doble! Salís de la cárcel y avanzás.",[["roll"]])]},
+{lv:1,t:"Dobles",x:`<p>Si sacás un <b>doble</b> (los dos dados iguales) jugás tu movimiento y <b>volvés a tirar</b>. Con <b>tres dobles seguidos</b> vas directo a la cárcel.</p>`,
+ s:[NS({fix:[3,3]},"Tirá: te va a salir un doble (3 y 3).","Tocá «Tirar los dados».",(m,g)=>g.extra&&g.dice[0]===g.dice[1]?true:"Tirá los dados.","✅ ¡Doble! Después de resolver la casilla, tirás otra vez.",[["roll"]])]},
+{lv:1,t:"Fortuna y Comunidad",x:`<p>Las casillas <b>❓ Fortuna</b> y <b>📦 Comunidad</b> te hacen sacar una carta: puede darte dinero, hacerte pagar, moverte de lugar o mandarte a la cárcel. La carta «Salí gratis de la cárcel» se guarda para usarla cuando quieras.</p>`,
+ s:[NS({pos:[4,0],fix:[1,2]},"Tirá: vas a caer en <b>Fortuna</b> y vas a sacar una carta.","Tocá «Tirar los dados».",(m,g)=>g.cash[0]===1550?true:"Tirá los dados.","✅ ¡Dividendo de $50!",[["roll"]],{chance:[5]})]},
+{lv:1,t:"Intercambios entre jugadores",x:`<p>Los jugadores pueden <b>intercambiar propiedades y dinero</b> cuando quieran (en su turno). Un buen intercambio puede completarte un grupo de color. No se pueden intercambiar propiedades hipotecadas ni con casas en el grupo.</p>`,s:[NST.trade,NST.accept]},
+{lv:2,t:"Quiebra y cómo se gana",x:`<p>Si tenés que pagar más de lo que tenés, primero <b>juntá dinero</b> hipotecando propiedades y vendiendo casas. Si aun así no llegás, <b>quebrás</b>: le entregás todo a quien le debías (o al banco) y quedás fuera. <b>Gana el último jugador que queda</b>.</p><p>En la opción <b>partida corta</b> el juego termina cuando alguien quiebra y gana quien tenga el mayor patrimonio (dinero + propiedades + casas).</p>`,s:[]},
+{lv:2,t:"Estrategia básica",x:`<ul><li><b>Comprá casi todo</b> al principio: más propiedades, más chances de cobrar y de intercambiar.</li><li><b>Completá grupos</b> (las <b>estaciones</b> y los grupos naranja y rojo son muy rentables).</li><li><b>Construí</b> apenas tengas un grupo, y mantené algo de efectivo para pagar alquileres.</li><li>Hipotecá lo que no uses antes de endeudarte con un rival.</li><li>Negociá: un intercambio que te completa un grupo vale más que su precio.</li></ul>`,s:[]},
+{lv:2,t:"Examen final",x:`<p>Resolvé las 5 situaciones seguidas: comprar, pagar alquiler, construir, hipotecar y proponer un intercambio.</p>`,s:[NST.buy,NST.rent,NST.build,NST.mort,NST.trade]}
+];
+
+/* ============================ REGISTRO DE JUEGOS ============================ */
+const GAMES={
+ chess:{name:"Ajedrez",icon:"♞",counts:[2],init:pl=>chessState(pl),turnOf:g=>g.over?null:g.players[g.turn==="w"?0:1].id,act:chessAct,ui:chessUI,board:chessBoard,flip:(g,me)=>g.players[1].id===me,
+  warn:g=>g.check?"¡Jaque! · ":"",
+  tut:{levels:["Nivel 1 · Las piezas","Nivel 2 · Reglas clave","Nivel 3 · Tácticas y estrategia"],lessons:CHL.map((l,i)=>({...l,id:"c"+i})),setup:s=>chessState([{id:"w",name:"Vos (blancas)"},{id:"b",name:"Rival"}],s.f)}},
+ checkers:{name:"Damas",icon:"⛀",counts:[2],init:pl=>dState(pl,D0),turnOf:g=>g.over?null:g.players[g.turn==="w"?0:1].id,act:dAct,ui:dUI,board:dBoard,flip:(g,me)=>g.players[1].id===me,
+  warn:g=>{const L=dLegal(g);return L.length&&L[0].cp.length?"Captura obligatoria · ":""},
+  tut:{levels:["Nivel 1 · Lo básico","Nivel 2 · Reglas de captura","Nivel 3 · Estrategia"],lessons:DL.map((l,i)=>({...l,id:"d"+i})),setup:s=>dState([{id:"w",name:"Vos (blancas)"},{id:"b",name:"Rival"}],s.rows,s.turn)}},
+ negocios:{name:"Negocios",icon:"🏠",counts:[2,3,4],opts:[{k:"short",t:"Duración",v:["Completa","Corta"]}],cl:()=>[],init:negState,turnOf:g=>g.over?null:g.players[g.auc?g.auc.cur:g.trade?g.trade.to:g.t].id,act:negAct,ui:negUI,board:negBoard,view:negView,flip:()=>false,
+  tut:{levels:["Nivel 1 · Lo básico","Nivel 2 · Reglas clave","Nivel 3 · Estrategia"],lessons:NL.map((l,i)=>({...l,id:"n"+i})),setup:s=>negFrom(s.n)}},
+ backgammon:{name:"Backgammon",icon:"🎲",counts:[2],cl:()=>["blancas","negras"],init:bgState,turnOf:g=>g.over?null:g.players[g.turn==="w"?0:1].id,act:bgAct,ui:bgUI,board:bgBoard,view:bgView,flip:(g,me)=>g.players[1].id===me,
+  tut:{levels:["Nivel 1 · Lo básico","Nivel 2 · Reglas clave","Nivel 3 · Estrategia"],lessons:BL.map((l,i)=>({...l,id:"g"+i})),setup:s=>bgFromPts([{id:"w",name:"Vos (blancas)"},{id:"b",name:"Rival"}],s.b.pts,s.b)}},
+ ludo:{name:"Ludo",icon:"🔴",counts:[2,3,4],cl:n=>n===2?["rojo","amarillo"]:["rojo","verde","amarillo","azul"],init:ludoState,turnOf:g=>g.over?null:g.players[g.t].id,act:ludoAct,ui:()=>{},board:ludoBoard,view:ludoView,flip:()=>false,
+  tut:{levels:["Nivel 1 · Lo básico","Nivel 2 · Reglas clave","Nivel 3 · Estrategia"],lessons:LDL.map((l,i)=>({...l,id:"l"+i})),setup:s=>ludoTut(s.l)}},reversi:{name:"Reversi",icon:"⚫",soon:1},cuatro:{name:"Cuatro en línea",icon:"🟡",soon:1}
+};
+for(const id of["chess","checkers"]){const G=GAMES[id];G.view=viewOf(G,G.board)}
+
+/* ============================ PLATAFORMA ============================ */
+let R={},UI={},db=null,me=null,TUT=null,deferred=null,busy=false;
+const ANIM={sig:null,rn:null};
+const DP={1:[[2,2]],2:[[1,1],[3,3]],3:[[1,1],[2,2],[3,3]],4:[[1,1],[1,3],[3,1],[3,3]],5:[[1,1],[1,3],[2,2],[3,1],[3,3]],6:[[1,1],[2,1],[3,1],[1,3],[2,3],[3,3]]},DROT={1:[0,0],2:[0,-90],3:[-90,0],4:[90,0],5:[0,90],6:[0,180]};
+const die3d=(v,sz,cls)=>`<span class="dwrap ${cls||""}" style="--sz:${sz}px"><span class="dtilt"><span class="d3" data-v="${v}" style="transform:rotateX(${DROT[v][0]}deg) rotateY(${DROT[v][1]}deg) rotateZ(0deg)">${[1,2,3,4,5,6].map(f=>`<span class="f f${f}">${DP[f].map(([r,c])=>`<i style="grid-area:${r}/${c}"></i>`).join("")}</span>`).join("")}</span></span></span>`;
+function rollAnim(){const ds=[...document.querySelectorAll(".d3")];ds.forEach((d,i)=>{if(!d.animate)return;const v=+d.dataset.v,[rx,ry]=DROT[v],r=()=>(Math.random()<.5?-1:1)*(360*(1+Math.floor(Math.random()*2))+Math.random()*80),dur=1000+i*130;
+  d.animate([{transform:`rotateX(${rx+r()}deg) rotateY(${ry+r()}deg) rotateZ(${r()}deg)`},{transform:`rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(0deg)`}],{duration:dur,easing:"cubic-bezier(.15,.7,.25,1)"});
+  const w=d.closest(".dwrap");if(w&&w.animate)w.animate([{transform:"translateY(-110px) rotate(-10deg)",offset:0},{transform:"translateY(0)",offset:.42},{transform:"translateY(-30px)",offset:.6},{transform:"translateY(0)",offset:.76},{transform:"translateY(-9px)",offset:.9},{transform:"translateY(0)",offset:1}],{duration:dur})})}
+const rcOf=el=>el.getBoundingClientRect(),ctr=r=>[r.left+r.width/2,r.top+r.height/2];
+function glide(el,pts,ms,delay){if(!el||!el.animate||pts.length<2)return;const last=pts[pts.length-1],kf=pts.map(p=>({transform:`translate(${p[0]-last[0]}px,${p[1]-last[1]}px)`}));
+  const z=el.style.zIndex;el.style.zIndex=30;const a=el.animate(kf,{duration:ms,delay:delay||0,easing:"ease-in-out",fill:"backwards"});a.onfinish=a.oncancel=()=>{el.style.zIndex=z}}
+function slide(game,S,delay){const M=S.lastMove,$q=x=>document.querySelector(x);
+  if(game==="chess"&&M){const sq=i=>$q('.bd .sq[data-p="'+i+'"]'),mv=(f,t)=>{const a=sq(f),b=sq(t);if(a&&b)glide(b.querySelector(".pc"),[ctr(rcOf(a)),ctr(rcOf(b))],330,delay)};mv(M.f,M.t);if(M.cs)mv(M.cs==="K"?M.f+3:M.f-4,M.cs==="K"?M.f+1:M.f-1)}
+  else if(game==="checkers"&&M&&M.path){const sq=i=>$q('.bd .sq[data-p="'+i+'"]'),ps=M.path.map(sq);if(ps.every(Boolean))glide(ps[ps.length-1].querySelector(".dp"),ps.map(x=>ctr(rcOf(x))),260*(ps.length-1),delay)}
+  else if(game==="backgammon"&&M&&M.t!=="o"){const src=$q(M.f==="b"?".barc":'.pt[data-p="'+M.f+'"]'),dst=$q('.pt[data-p="'+M.t+'"]');if(src&&dst){const r=rcOf(src),top=src.classList.contains("tp"),y=top?r.top+r.width*.55:r.bottom-r.width*.55;glide(dst.querySelector("b.ck:last-of-type"),[[r.left+r.width/2,y],ctr(rcOf(dst))],420,delay)}}
+  else if(game==="ludo"&&M&&M.pi!=null){const col=S.cols[M.pi],cell=rc=>$q('.lc[data-rc="'+rc.join(",")+'"]'),pos=[];if(M.from<0)pos.push(M.from,0);else for(let p=M.from;p<=M.to;p++)pos.push(p);
+    const cells=pos.map(p=>cell(lpos(col,p,M.k)));if(cells.every(Boolean)){const el=$q('.lp[data-pk="'+M.pi+"-"+M.k+'"]'),dur=Math.min(1500,170*(cells.length-1)+120);glide(el,cells.map(c=>ctr(rcOf(c))),dur,delay);
+      (M.cap||[]).forEach(c=>{const slot=cell(lpos(S.cols[c.i],-1,c.k)),e2=$q('.lp[data-pk="'+c.i+"-"+c.k+'"]');if(slot&&e2)glide(e2,[ctr(rcOf(cells[cells.length-1])),ctr(rcOf(slot))],500,(delay||0)+dur)})}}
+  else if(game==="negocios"&&S.mvs&&S.mvs.length){let t=delay||0;const by={};S.mvs.forEach(m=>{(by[m.i]=by[m.i]||[]).push(m)});
+    for(const i in by){const wp=[];by[i].forEach(m=>{if(!wp.length)wp.push(m.from);if(m.k==="f"){for(let q=m.from+1;q<=m.from+((m.to-m.from+40)%40||0);q++)wp.push(q%40)}else wp.push(m.to)});
+      const cells=wp.map(q=>$q('.nq[data-p="'+q+'"]'));if(cells.every(Boolean))glide($q('.ntk[data-pi="'+i+'"]'),cells.map(c=>ctr(rcOf(c))),Math.min(2200,150*(cells.length-1)+120),t)}}}
+function paint(S,game){try{const rolled=S.rn!==undefined&&ANIM.rn!=null&&ANIM.rn!==S.rn;if(S.rn!==undefined)ANIM.rn=S.rn;
+  const moved=ANIM.sig!=null&&ANIM.sig!==(S.seq||0);ANIM.sig=S.seq||0;if(rolled)rollAnim();if(moved)slide(game,S,rolled?1050:0)}catch(e){}}
+const opts=()=>Object.fromEntries([...document.querySelectorAll(".op")].map(e=>[e.dataset.k,e.value]));
+const toast=t=>{const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2600)};
+const err=t=>{const e=$("#err");if(e)e.textContent=t;else toast(t)};
+const isApp=()=>typeof window!=="undefined"&&((window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone);
+const instHtml=()=>isApp()?"":`<div class="pan"><b>📲 Instalar en el celular</b><p class="mut">Se agrega a tu pantalla de inicio como una app. Los tutoriales y el modo local funcionan sin conexión.</p>${deferred?`<button data-a="install">Instalar app</button>`:`<p class="mut">En Android, abrilo con Chrome y tocá el menú ⋮ → <b>Instalar app</b>.</p>`}</div>`;
+if(typeof window!=="undefined"){
+  window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;if(!R.game&&!TUT)home()});
+  window.addEventListener("appinstalled",()=>{deferred=null;toast("¡App instalada!");if(!R.game&&!TUT)home()});
+  if("serviceWorker" in navigator)window.addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(_){}});
+}
+async function install(){if(!deferred){toast("Usá el menú ⋮ del navegador → Instalar app");return}deferred.prompt();try{await deferred.userChoice}catch(_){}deferred=null;home()}
+function home(){if(R.unsub)R.unsub();R={};UI={};TUT=null;busy=false;ANIM.sig=ANIM.rn=null;
+  $("#app").innerHTML=`<p class="mut">Elegí un juego</p><div class="row">`+Object.entries(GAMES).map(([k,g])=>`<button class="big ${g.soon?"sec":""}" data-a="gmenu" data-p='"${k}"' ${g.soon?"disabled":""}>${g.icon} ${g.name}${g.soon?" · pronto":""}</button>`).join("")+`</div>`+instHtml()}
+function gmenu(id){if(R.unsub)R.unsub();R={game:id};UI={};TUT=null;ANIM.sig=ANIM.rn=null;const G=GAMES[id];
+  $("#app").innerHTML=`<button class="sec" data-a="home">← Juegos</button><h2>${G.icon} ${G.name}</h2>
+  <div class="pan"><b>🎓 Aprende a jugar</b><p class="mut">Tutorial opcional por niveles, con prácticas. Podés elegir y repetir cualquier lección.</p><button data-a="tutmenu" data-p='"${id}"'>Abrir tutorial</button></div>
+  <div class="pan"><b>Jugar</b><br><button data-a="setup" data-p='"local"'>📱 Local (mismo dispositivo)</button> <button data-a="setup" data-p='"online"'>🌐 Online (cada uno en su dispositivo)</button></div>`}
+function setup(mode){const G=GAMES[R.game],multi=G.counts.length>1,ops=(G.opts||[]).map(o=>`<label>${o.t} <select class="op" data-k="${o.k}">${o.v.map(v=>`<option>${v}</option>`).join("")}</select></label><br>`).join(""),sel=ops+(multi?`<label>Jugadores <select id="n">${G.counts.map(n=>`<option>${n}</option>`).join("")}</select></label><br>`:"");
+  $("#app").innerHTML=`<button class="sec" data-a="gmenu" data-p='"${R.game}"'>← ${G.name}</button><h2>${G.icon} ${G.name} · ${mode==="local"?"Local":"Online"}</h2>`+(mode==="local"
+   ?`<div class="pan">${sel}<p class="mut">Juegan en el mismo dispositivo, por turnos.</p><div id="lnames"></div><button data-a="startlocal">Empezar</button></div>`
+   :`<div class="pan">${sel}<input id="nm1" placeholder="Tu nombre" maxlength="14"><br><label>Sala <select id="pub"><option value="1">Pública (aparece en la lista)</option><option value="0">Privada (solo con el código)</option></select></label><br>
+   <button data-a="create">Crear sala</button><hr><input id="code" placeholder="Código de sala" maxlength="4" style="text-transform:uppercase"> <button data-a="joinc">Entrar con código</button><hr>
+   <button class="sec" data-a="list">Buscar salas públicas</button><div id="pubs"></div><p id="err" class="mut"></p></div>`);
+  const f=()=>{const n=multi?+$("#n").value:G.counts[0],cl=G.cl?G.cl(n):[];if($("#lnames"))$("#lnames").innerHTML=Array.from({length:n},(_,i)=>`<input class="ln" placeholder="Jugador ${i+1}${cl[i]?" ("+cl[i]+")":""}" maxlength="14">`).join("<br>")+"<br>"};
+  if(multi)$("#n").onchange=f;f()}
+function startlocal(){const pl=[...document.querySelectorAll(".ln")].map((e,i)=>({id:"p"+i,name:e.value.trim()||"Jugador "+(i+1)}));R={game:R.game,mode:"local",S:GAMES[R.game].init(pl,opts())};UI={};ANIM.sig=ANIM.rn=null;render()}
+async function conn(){if(db)return true;
+  if(FIREBASE_CONFIG.apiKey==="PEGA_AQUI"){err("Para jugar online falta configurar Firebase en FIREBASE_CONFIG.");return false}
+  try{firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();me=(await firebase.auth().signInAnonymously()).user.uid;return true}catch(e){err("No se pudo conectar con Firebase.");return false}}
+const myName=()=>($("#nm1")&&$("#nm1").value.trim())||"Jugador";
+const G0=()=>GAMES[R.game].counts[0];
+async function create(){if(!await conn())return;const code=Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.random()*24|0]).join(""),g=R.game;
+  try{await db.collection("games").doc(code).set({app:"tab",game:g,opts:opts(),n:+($("#n")&&$("#n").value)||G0(),pub:$("#pub").value==="1",started:false,host:me,players:[{id:me,name:myName()}],S:null,t:Date.now()});R={game:g,mode:"online",code};UI={};watch()}catch(e){err("No se pudo crear la sala. Revisá las reglas de Firestore.")}}
+async function join(code,name){if(!await conn())return;code=String(code).trim().toUpperCase();const ref=db.collection("games").doc(code);
+  try{await db.runTransaction(async tx=>{const s=await tx.get(ref);if(!s.exists||s.data().app!=="tab")throw"No existe esa sala";const r=s.data();
+    if(!r.players.some(p=>p.id===me)){if(r.started||r.players.length>=r.n)throw"La sala está llena o ya empezó";r.players.push({id:me,name});
+      if(r.players.length===r.n){r.players=shuffle(r.players);r.S=GAMES[r.game].init(r.players,r.opts||{});r.started=true}}tx.set(ref,r)});
+    R={mode:"online",code};UI={};watch()}catch(e){err(String(e&&e.message||e))}}
+async function list(){if(!await conn())return;
+  try{const q=await db.collection("games").where("pub","==",true).get(),rows=[];q.forEach(d=>{const r=d.data();if(r.app==="tab"&&GAMES[r.game]&&!r.started&&r.players.length<r.n&&(!R.game||r.game===R.game))rows.push(`<div class="row"><span>${GAMES[r.game].icon} ${GAMES[r.game].name} · ${esc(r.players[0].name)}</span><button data-a="joinp" data-p='"${d.id}"'>Unirme</button></div>`)});
+    $("#pubs").innerHTML=rows.join("")||`<p class="mut">No hay salas públicas abiertas.</p>`}catch(e){err("No se pudo buscar salas.")}}
+function watch(){if(R.unsub)R.unsub();ANIM.sig=ANIM.rn=null;R.unsub=db.collection("games").doc(R.code).onSnapshot(s=>{R.room=s.data();if(R.room)R.game=R.room.game;render()})}
+function render(){if(!R.mode)return;const G=GAMES[R.game];let S,who,flip=false;
+  if(R.mode==="online"){const r=R.room;if(!r){$("#app").textContent="Conectando…";return}
+    if(!r.started){$("#app").innerHTML=`<h2>Sala ${esc(R.code)}</h2><p>${r.pub?"Pública":"Privada"} · ${G.icon} ${G.name} · ${r.players.length}/${r.n} jugadores</p><p class="mut">Compartí el código <b>${esc(R.code)}</b>. La partida empieza cuando se completa la sala.</p><div class="pan">${r.players.map(p=>esc(p.name)).join("<br>")}</div><button class="sec" data-a="home">Salir</button>`;return}
+    S=r.S;who=me;flip=G.flip(S,me)}
+  else{S=R.S;who=G.turnOf(S)||S.players[0].id}
+  $("#app").innerHTML=G.view(S,who,UI,{flip});paint(S,R.game)}
+async function dispatch(a,p){const G=GAMES[R.game];
+  if(R.mode==="local"){const g=clone(R.S);g.lastMove=null;const e=G.act(g,G.turnOf(g),a,p);if(e){toast(e);return render()}g.seq=(g.seq||0)+1;R.S=g;UI={};return render()}
+  const g=clone(R.room.S);g.lastMove=null;const e=G.act(g,me,a,p);if(e){toast(e);return render()}g.seq=(g.seq||0)+1;UI={};
+  try{await db.collection("games").doc(R.code).update({S:g})}catch(x){toast("Error de conexión")}}
+const actorId=()=>R.mode==="local"?GAMES[R.game].turnOf(R.S):me;
+function go(a,p){const G=GAMES[R.game],S=R.mode==="online"?R.room.S:R.S,g2=clone(S),e=G.act(g2,actorId(),a,p);if(e){toast(e);return}dispatch(a,p)}
+async function rematch(){const G=GAMES[R.game],S=R.mode==="online"?R.room.S:R.S,pl=S.players.slice(1).concat(S.players[0]),ns=G.init(pl,{short:S.short?"Corta":"Completa"});UI={};ANIM.sig=ANIM.rn=null;
+  if(R.mode==="local"){R.S=ns;return render()}try{await db.collection("games").doc(R.code).update({S:ns})}catch(e){toast("Error de conexión")}}
+
+/* ============================ TUTORIAL ============================ */
+const PROG=()=>{try{return JSON.parse(localStorage.getItem("tab-prog")||"{}")}catch(e){return{}}};
+const SAVE=p=>{try{localStorage.setItem("tab-prog",JSON.stringify(p))}catch(e){}};
+function tutMenu(id){if(R.unsub)R.unsub();R={game:id};TUT=null;UI={};ANIM.sig=ANIM.rn=null;const G=GAMES[id],pr=PROG()[id]||{},L=G.tut.lessons,done=L.filter(l=>pr[l.id]).length,next=L.findIndex(l=>!pr[l.id]);
+  $("#app").innerHTML=`<button class="sec" data-a="gmenu" data-p='"${id}"'>← ${G.name}</button><h2>🎓 Aprende a jugar ${G.name}</h2><p class="mut">Es opcional: elegí cualquier lección y repetila cuantas veces quieras. Completadas: ${done}/${L.length}</p><div class="bar"><div style="width:${done/L.length*100}%"></div></div>`
+    +(next>=0?`<button data-a="tutopen" data-p="${next}">${done?"▶ Continuar":"▶ Empezar"} · lección ${next+1}</button>`:`<div class="pan win">🏆 ¡Completaste el tutorial! Ya dominás el ${G.name}.</div>`)
+    +G.tut.levels.map((lv,li)=>`<div class="pan"><b>${lv}</b>`+L.map((l,i)=>l.lv===li?`<div class="row" style="justify-content:space-between;margin-top:4px"><span>${pr[l.id]?"✅":"⬜"} ${i+1}. ${esc(l.t)}</span><button class="sec" data-a="tutopen" data-p="${i}">${pr[l.id]?"Repetir":"Abrir"}</button></div>`:"").join("")+`</div>`).join("")
+    +`<button class="sec" data-a="tutwipe" data-p='"${id}"'>Reiniciar mi progreso</button>`}
+function tutLoad(){const G=GAMES[TUT.game],S=G.tut.lessons[TUT.i].s[TUT.si];TUT.st=S?G.tut.setup(S):null;TUT.st0=TUT.st?clone(TUT.st):null;ANIM.sig=ANIM.rn=null;TUT.UI={};TUT.msg=null;TUT.stepDone=false;TUT.hint=false}
+function tutOpen(i){TUT={game:R.game,i:+i,si:0,lessonDone:false};tutLoad();tutRender()}
+function tutRender(){const G=GAMES[TUT.game],L=G.tut.lessons[TUT.i],S=L.s[TUT.si],n=G.tut.lessons.length;
+  let h=`<button class="sec" data-a="tutmenu" data-p='"${TUT.game}"'>← Lecciones</button><div class="mut">${G.tut.levels[L.lv]}</div><h2>${TUT.i+1}. ${esc(L.t)}</h2><details ${TUT.si===0&&!TUT.stepDone?"open":""}><summary>📖 Concepto</summary><div class="lt pan">${L.x}</div></details>`;
+  if(S){h+=`<div class="pan banner go">Ejercicio ${TUT.si+1}/${L.s.length}: ${S.q}</div>`+G.board(TUT.st,TUT.UI,{flip:false,marks:(TUT.hint||TUT.stepDone)?S.mk:[],interactive:!TUT.stepDone});
+    if(TUT.msg)h+=`<div class="pan ${TUT.msg.ok?"win":"bad"}">${TUT.msg.t}</div>`;
+    if(TUT.hint)h+=`<div class="pan mut">💡 ${S.h}</div>`;
+    h+=`<div class="row">`;
+    if(!TUT.stepDone)h+=`<button class="sec" data-a="tuthint">💡 Pista</button><button class="sec" data-a="tutredo">↺ Reiniciar ejercicio</button>`;
+    else if(TUT.si<L.s.length-1)h+=`<button data-a="tutnext">Siguiente ejercicio ▶</button>`;
+    h+=`</div>`}
+  else h+=`<div class="row"><button data-a="tutread">Entendido ✔</button></div>`;
+  if(TUT.lessonDone)h+=`<div class="pan win">🎉 ¡Lección completada!</div><div class="row">${TUT.i<n-1?`<button data-a="tutopen" data-p="${TUT.i+1}">Siguiente lección ▶</button>`:""}<button class="sec" data-a="tutopen" data-p="${TUT.i}">↺ Repetir lección</button><button class="sec" data-a="tutmenu" data-p='"${TUT.game}"'>Menú</button></div>`;
+  $("#app").innerHTML=h;if(TUT.st)paint(TUT.st,TUT.game)}
+function tutDone(){const pr=PROG(),G=GAMES[TUT.game];(pr[TUT.game]=pr[TUT.game]||{})[G.tut.lessons[TUT.i].id]=1;SAVE(pr);TUT.lessonDone=true;
+  if(G.tut.lessons.every(l=>pr[TUT.game][l.id]))toast("🏆 ¡Completaste todo el tutorial!")}
+function tgo(a,p){const G=GAMES[TUT.game],L=G.tut.lessons[TUT.i],S=L.s[TUT.si],st0=TUT.st,st=clone(st0),e=(st.lastMove=null,G.act(st,G.turnOf(st),a,p));if(e){toast(e);return}st.seq=(st.seq||0)+1;
+  const r=S.ok?S.ok(st.lastMove,st,TUT.st0):true;
+  if(r===true){TUT.st=st;TUT.stepDone=true;TUT.msg={ok:1,t:S.good||"✅ ¡Muy bien!"};if(TUT.si>=L.s.length-1)tutDone()}
+  else if(r==="cont"){TUT.st=st;TUT.UI={};TUT.msg={ok:1,t:"Bien. Seguí con el resto de los dados…"}}
+  else{const t=typeof r==="string"?r:"No es la jugada que buscamos. ¡Probá de nuevo!";tutLoad();TUT.msg={ok:0,t:t+" (Reiniciamos el ejercicio.)"}}
+  tutRender()}
+
+/* ============================ EVENTOS ============================ */
+$("#app").onclick=e=>{if(busy)return;const t=e.target.closest("[data-a]");if(!t||t.disabled)return;const a=t.dataset.a,p=t.dataset.p?JSON.parse(t.dataset.p):null;
+  const m={home,install,gmenu,setup,startlocal,create,joinc:()=>join($("#code").value,myName()),joinp:c=>join(c,myName()),list,rematch,
+    tutmenu:tutMenu,tutopen:tutOpen,tutwipe:id=>{if(confirm("¿Borrar tu progreso en este tutorial?")){const pr=PROG();delete pr[id];SAVE(pr);tutMenu(id)}},
+    tuthint:()=>{TUT.hint=true;tutRender()},tutredo:()=>{tutLoad();tutRender()},tutnext:()=>{TUT.si++;tutLoad();tutRender()},tutread:()=>{tutDone();tutRender()},
+    resignq:()=>{if(confirm("¿Querés rendirte?"))go("resign")},drawLocal:()=>{if(confirm("¿Aceptan las tablas los dos jugadores?"))go("draw","force")}};
+  if(m[a])return m[a](p);
+  if(a.startsWith("u_")){
+    if(TUT){if(TUT.stepDone)return;const G=GAMES[TUT.game],r=G.ui(TUT.UI,a,p,TUT.st,G.turnOf(TUT.st));if(r&&r.go)return tgo(r.go[0],r.go[1]);return tutRender()}
+    const G=GAMES[R.game],r=G.ui(UI,a,p,R.mode==="online"?R.room.S:R.S,actorId());if(r&&r.go)return go(r.go[0],r.go[1]);return render()}
+  if(TUT){if(!TUT.stepDone)tgo(a,p);return}
+  go(a,p)};
+home();
+</script></body></html>
