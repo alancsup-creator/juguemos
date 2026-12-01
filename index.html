@@ -70,6 +70,18 @@ button:disabled{opacity:.5}.big{font-size:18px;padding:16px 18px;margin:4px;min-
 .lc.fin{padding:3px;gap:2px}.lc.fin .lp,.lc.fin .lp.s{width:calc(50% - 2px);height:auto;aspect-ratio:1;margin:0}
 .nbd{position:relative}.ntl{position:absolute;inset:0;pointer-events:none;z-index:6}
 .ntl .ntk{position:absolute;display:flex;align-items:center;justify-content:center;width:calc(var(--s)/11*.34);height:calc(var(--s)/11*.34);aspect-ratio:auto;margin:0;border:2px solid #fff;box-sizing:border-box;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.7);color:#fff;font-style:normal;font-weight:800;font-size:calc(var(--s)/11*.22);text-shadow:0 1px 1px rgba(0,0,0,.6)}
+.dbl{font-weight:700;font-size:13px;text-align:center;color:var(--acc);align-self:center;line-height:1.25}
+.gdice{display:flex;justify-content:center;margin:6px 0;min-height:98px}.gdice .dwrap{margin:10px 5px;transition:transform .15s}.dwrap[data-a]{cursor:pointer}
+.dwrap.held{position:relative;transform:translateY(-16px);filter:drop-shadow(0 7px 5px rgba(255,190,0,.8))}.dwrap.held::before{content:"🔒";position:absolute;top:-16px;left:calc(var(--sz)*.35);font-size:15px;z-index:3}
+.gs{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}.gs th,.gs td{border:1px solid var(--bd);padding:6px 4px;text-align:center}.gs td:first-child{text-align:left;font-weight:600}.gs td.f{font-weight:700}
+.gs td.o{color:var(--mut);cursor:pointer;background:rgba(0,0,0,.05)}.gs td.o.sel{background:var(--acc);color:#fff}.gs tr.tt td{font-weight:800;background:rgba(0,0,0,.07)}
+.bd.rv .sq{background:#2f7d4f}.bd.rv .sq:nth-child(even){background:#2a7248}.bd.rv{border-color:#12432a}
+.rd{position:relative;z-index:1;width:80%;height:80%;border-radius:50%;box-shadow:0 2px 4px rgba(0,0,0,.55)}.rd.b{background:radial-gradient(circle at 35% 30%,#666,#050505)}.rd.w{background:radial-gradient(circle at 35% 30%,#fff,#cfcfcf)}
+.c4{--s:min(94vw,440px);width:var(--s);display:grid;grid-template-columns:repeat(7,1fr);background:#1d4fa3;border:4px solid #12337a;border-radius:12px;margin:8px auto;padding:6px;box-sizing:border-box;user-select:none}
+.c4c{aspect-ratio:1;display:flex;align-items:center;justify-content:center;cursor:pointer}.c4c.mk{background:rgba(255,255,255,.22);border-radius:8px}
+.c4d{display:block;width:84%;height:84%;border-radius:50%;background:#0b1f4f;box-shadow:inset 0 3px 7px rgba(0,0,0,.65)}
+.c4d.r{background:radial-gradient(circle at 35% 30%,#ff9e94,#d32f2f 70%);box-shadow:inset 0 -4px 6px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.5)}.c4d.y{background:radial-gradient(circle at 35% 30%,#fff7b0,#f2a900 70%);box-shadow:inset 0 -4px 6px rgba(0,0,0,.3),0 1px 3px rgba(0,0,0,.5)}
+.c4d.w{outline:4px solid #fff;outline-offset:-3px}
 </style></head><body>
 <h1>♟️ Mesa de Juegos</h1>
 <div id="app"></div><div id="toast"></div>
@@ -78,7 +90,7 @@ button:disabled{opacity:.5}.big{font-size:18px;padding:16px 18px;margin:4px;min-
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 // Pegá acá la configuración de Firebase (solo hace falta para el modo online)
-const FIREBASE_CONFIG={apiKey:"AIzaSyByKppVKNL8DulWXUcJWMUbw5EV7-Z16vg",authDomain:"playing-cards-4d504.firebaseapp.com",projectId:"playing-cards-4d504",appId:"1:224283854954:web:a070a69401aa0f59ed6213"};
+const FIREBASE_CONFIG={apiKey:"PEGA_AQUI",authDomain:"PEGA_AQUI",projectId:"PEGA_AQUI",appId:"PEGA_AQUI"};
 const $=s=>document.querySelector(s),clone=o=>JSON.parse(JSON.stringify(o));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -337,8 +349,8 @@ function bgBoard(g,U,o){o=o||{};const flip=!!o.flip,L=o.interactive===false?[]:b
   const slot=(top,i)=>{const b=top?13+i:12-i;return flip?25-b:b};
   const bar=top=>{const col=top?(flip?"w":"b"):(flip?"b":"w");return `<div class="barc ${top?"tp":"bt"} ${sel==="b"&&col===g.turn?"sel":""} ${sel==null&&can.includes("b")&&col===g.turn?"can":""}" data-a="u_pt" data-p='"b"'>${ck(g.bar[col],col)}</div>`};
   let h=`<div class="bg">`;for(const top of[true,false]){for(let i=0;i<6;i++)h+=cell(slot(top,i),top,i);h+=bar(top);for(let i=6;i<12;i++)h+=cell(slot(top,i),top,i)}h+=`</div>`;
-  const dd=g.roll?(g.roll[0]===g.roll[1]?[g.roll[0],g.roll[0],g.roll[0],g.roll[0]]:g.roll):[],rem=g.dice.slice();
-  const dice=dd.map(v=>{const i=rem.indexOf(v);if(i>=0){rem.splice(i,1);return die3d(v,44,"")}return die3d(v,44,"used")}).join("");
+  const rem=g.dice.slice(),dbl=g.roll&&g.roll[0]===g.roll[1];
+  const dice=!g.roll?"":dbl?die3d(g.roll[0],46,rem.length?"":"used")+die3d(g.roll[1],46,rem.length?"":"used")+`<span class="dbl">DOBLE<br>${rem.length?"quedan "+rem.length+(rem.length===1?" movimiento":" movimientos"):"jugado"}</span>`:g.roll.map(v=>{const i=rem.indexOf(v);if(i>=0){rem.splice(i,1);return die3d(v,46,"")}return die3d(v,46,"used")}).join("");
   const offb=sel!=null&&L.some(m=>m.f===sel&&m.t==="o")?`<button data-a="u_off">Sacar ficha</button>`:"";
   return h+`<div class="bginfo">${dice}<span class="mut">Fuera: ⚪ ${g.off.w} · ⚫ ${g.off.b} ${g.bar.w+g.bar.b?" · En la barra: ⚪ "+g.bar.w+" ⚫ "+g.bar.b:""}</span>${offb}</div>`}
 function bgView(g,me,U,o){o=o||{};const G=GAMES.backgammon,mine=G.turnOf(g)===me,online=R.mode==="online",c=g.turn,nm=x=>esc(g.players[x==="w"?0:1].name);
@@ -364,7 +376,7 @@ const BL=[
  s:[BST.enter,BS({pts:{6:2,22:-2,12:-3},bar:{w:1},dice:[3,4]},"El 3 entraría en el punto 22, que está <b>bloqueado</b>. Entrá con el <b>4</b> y después jugá el 3.","Primero tocá la barra y elegí el punto 21.",[21],(m,g)=>g.ended?(g.bar.w===0?true:"Tenés que entrar la ficha de la barra."):"cont","✅ ¡Entraste con el dado que podías!")]},
 {lv:1,t:"Hacer un punto",x:`<p>Dos o más fichas en un mismo punto forman un <b>punto propio</b>: el rival no puede caer ahí y tus fichas ahí no pueden ser golpeadas. Los puntos de tu casa, sobre todo el <b>5, el 4 y el 6</b>, son muy valiosos. Con un 3-1 desde el inicio se hace el punto 5.</p>`,s:[BST.point]},
 {lv:1,t:"Dobles",x:`<p>Cuando sacás el <b>mismo número en los dos dados</b> (doble), jugás ese número <b>cuatro veces</b>. Es una gran oportunidad para avanzar o armar bloqueos.</p>`,
- s:[BS({pts:BSTART,dice:[3,3,3,3]},"Salió un doble: jugá los <b>cuatro 3</b>.","Movés fichas de a una, cuatro veces.",[],(m,g)=>g.ended?(g.mv.length===4?true:"Tenías cuatro movimientos de 3."):"cont","✅ ¡Dobles jugados!")]},
+ s:[BS({pts:BSTART,dice:[3,3,3,3]},"Salió un doble (se tiran 2 dados, pero se juegan <b>cuatro</b> movimientos): jugá los cuatro 3.","Movés fichas de a una, cuatro veces.",[],(m,g)=>g.ended?(g.mv.length===4?true:"Tenías cuatro movimientos de 3."):"cont","✅ ¡Dobles jugados!")]},
 {lv:1,t:"Sacar fichas",x:`<p>Cuando <b>todas tus fichas</b> están en tu casa (puntos 1 al 6) podés empezar a <b>sacarlas</b>. Con un dado de N sacás una ficha del punto N. Si no tenés fichas en ese punto ni en uno más alto, podés sacar la del punto más alto que tengas. Los dados también pueden usarse para mover dentro de la casa.</p>`,
  s:[BST.bear,BS({pts:{3:2,2:2,1:3,19:-15},off:{w:8},dice:[6]},"No tenés fichas en el 6 ni más arriba: con el 6 se saca la del punto <b>más alto</b> que tengas.","Tocá la ficha del punto 3 y «Sacar ficha».",[3],(m,g)=>g.off.w===9&&g.pt[3]===1?true:"Sacá la ficha del punto 3 (la más alta).","✅ ¡Bien sacada!")]},
 {lv:1,t:"Cómo se gana",x:`<p>Gana quien <b>saca primero sus 15 fichas</b>. El valor de la partida depende de cómo ganes:</p><ul><li><b>Simple</b> (1 punto): el rival ya sacó al menos una ficha.</li><li><b>Gammon</b> (2 puntos): el rival no sacó ninguna ficha.</li><li><b>Backgammon</b> (3 puntos): además, el rival tiene una ficha en la barra o en tu casa.</li></ul><p>(En torneos se usa también el <b>cubo de doblar</b>; en esta versión se juega sin cubo.)</p>`,s:[]},
@@ -636,6 +648,150 @@ const NL=[
 {lv:2,t:"Examen final",x:`<p>Resolvé las 5 situaciones seguidas: comprar, pagar alquiler, construir, hipotecar y proponer un intercambio.</p>`,s:[NST.buy,NST.rent,NST.build,NST.mort,NST.trade]}
 ];
 
+/* ============================ GENERALA ============================ */
+const GCATS=["1","2","3","4","5","6","esc","full","pok","gen","dob"],GLAB={"1":"Unos","2":"Dos","3":"Tres","4":"Cuatro","5":"Cinco","6":"Seis",esc:"Escalera",full:"Full",pok:"Póker",gen:"Generala",dob:"Doble generala"};
+const gcats=g=>g.dob?GCATS:GCATS.slice(0,10),gcnt=d=>{const c=[0,0,0,0,0,0,0];d.forEach(x=>c[x]++);return c},gtot=(g,i)=>Object.values(g.sc[i]).reduce((a,b)=>a+b,0),glog=(g,t)=>{g.log=(g.log||[]).concat(t).slice(-5)};
+function gscore(g,i,cat,d,th){const c=gcnt(d),sv=th===1;
+  if(cat.length===1)return d.filter(x=>x===+cat).length*(+cat);
+  if(cat==="esc"){const k=[...new Set(d)].sort().join("");return k==="12345"||k==="23456"||k==="13456"?(sv?25:20):0}
+  if(cat==="full"){const v=c.filter(x=>x>0).sort();return v.length===2&&v[0]===2&&v[1]===3?(sv?35:30):0}
+  if(cat==="pok")return c.some(x=>x>=4)?(sv?45:40):0;
+  if(cat==="gen")return c.some(x=>x===5)?50:0;
+  if(cat==="dob")return c.some(x=>x===5)&&g.sc[i].gen===50?100:0;return 0}
+function genState(pl,o){o=o||{};const n=pl.length;return{players:pl,n,dob:o.dob!=="No",serv:o.serv!=="No",sc:Array.from({length:n},()=>({})),t:0,dice:[0,0,0,0,0],held:[false,false,false,false,false],throws:0,rolled:[],fix:null,rn:null,over:null,log:["¡Empieza la Generala! En cada turno tenés hasta 3 tiros."],lastMove:null}}
+function genRoll(g){const f=g.fix;g.fix=null;const idx=[];for(let k=0;k<5;k++)if(g.throws===0||!g.held[k])idx.push(k);
+  idx.forEach((k,j)=>{g.dice[k]=f?f[j%f.length]:1+Math.floor(Math.random()*6)});g.rolled=idx;g.throws++;g.rn=Date.now();if(g.throws===1)g.held=[false,false,false,false,false]}
+function genAct(g,me,a,p){if(g.over)return"La partida terminó";const wi=g.players.findIndex(x=>x.id===me);if(wi<0)return"No sos parte de esta partida";if(wi!==g.t)return"No es tu turno";const nm=g.players[wi].name;
+  if(a==="roll"){if(g.throws>=3)return"Ya hiciste los 3 tiros: anotá una jugada";if(g.throws>0&&g.held.every(Boolean))return"Soltá algún dado para poder volver a tirar";
+    genRoll(g);glog(g,"🎲 "+nm+" tiró: "+g.dice.join(" "));
+    if(g.throws===1&&g.serv&&gcnt(g.dice).some(x=>x===5)&&g.sc[wi].gen!==0){g.over={w:wi,tie:[wi],why:"¡Generala servida! Gana la partida"};glog(g,"🏆 ¡GENERALA SERVIDA de "+nm+"!")}return}
+  if(a==="hold"){if(g.throws<1||g.throws>=3)return"Ahora no se pueden guardar dados";const k=+p;if(!(k>=0&&k<5))return"Dado inválido";g.held[k]=!g.held[k];return}
+  if(a==="score"){if(g.throws<1)return"Primero tirá los dados";if(!gcats(g).includes(p))return"Categoría inválida";if(g.sc[wi][p]!==undefined)return"Esa categoría ya está anotada";
+    const pts=gscore(g,wi,p,g.dice,g.throws);g.sc[wi][p]=pts;g.lastMove={a,p};glog(g,pts?"✍️ "+nm+" anota "+pts+" en "+GLAB[p]:"✗ "+nm+" tacha "+GLAB[p]);
+    if(g.sc.every(x=>gcats(g).every(c=>x[c]!==undefined))){const tt=g.sc.map((_,i)=>gtot(g,i)),mx=Math.max(...tt),tie=tt.map((v,i)=>v===mx?i:-1).filter(i=>i>=0);g.over={w:tie[0],tie,why:"puntaje final "+tt.join(" a ")};return}
+    g.t=(g.t+1)%g.n;g.throws=0;g.dice=[0,0,0,0,0];g.held=[false,false,false,false,false];g.rolled=[];return}
+  return"Acción inválida"}
+function genUI(U,a,p,g,me){if(a!=="u_cat"||g.over||g.players[g.t].id!==me||g.throws<1)return;U.cat=U.cat===p?null:p}
+function genBoard(g,U,o){o=o||{};const ti=g.t,P=g.players,mine=o.me===undefined||o.me===P[ti].id,live=o.interactive!==false&&!g.over&&mine,can=live&&g.throws>0&&g.throws<3;
+  const dd=g.dice.map((v,k)=>die3d(v||1,52,(v?"":"used ")+(g.held[k]?"held":""),can?`data-a="hold" data-p="${k}"`:"")).join("");
+  let h=`<div class="gdice">${dd}</div><div class="mut" style="text-align:center">${g.over?"":g.throws===0?"Todavía no tiraste: tiro 1 de 3":g.throws>=3?"Hiciste los 3 tiros: anotá una jugada":"Tiro "+g.throws+" de 3 · tocá los dados que querés guardar 🔒"}</div>`;
+  const cats=gcats(g),cur=g.over?-1:ti;
+  h+=`<table class="gs"><tr><th></th>${P.map((p,j)=>`<th style="${j===cur?"background:var(--acc);color:#fff":""}">${esc(p.name)}</th>`).join("")}</tr>`;
+  for(const c of cats)h+=`<tr><td>${GLAB[c]}</td>`+P.map((p,j)=>{const v=g.sc[j][c];if(v!==undefined)return `<td class="f">${v===0?"✗":v}</td>`;if(j===ti&&live&&g.throws>0)return `<td class="o ${U.cat===c?"sel":""}" data-a="u_cat" data-p='"${c}"'>${gscore(g,j,c,g.dice,g.throws)}</td>`;return `<td></td>`}).join("")+`</tr>`;
+  h+=`<tr class="tt"><td>Total</td>${P.map((p,j)=>`<td>${gtot(g,j)}</td>`).join("")}</tr></table>`;
+  if(live&&U.cat&&cats.includes(U.cat)&&g.sc[ti][U.cat]===undefined&&g.throws>0){const pt=gscore(g,ti,U.cat,g.dice,g.throws);h+=`<div class="row"><button data-a="score" data-p='"${U.cat}"'>${pt?"Anotar "+pt+" en "+GLAB[U.cat]:"Tachar "+GLAB[U.cat]+" (0 puntos)"}</button></div>`}
+  if(live)h+=`<div class="row">${g.throws<3&&!(g.throws>0&&g.held.every(Boolean))?`<button data-a="roll">🎲 Tirar${g.throws?" de nuevo":""} (tiro ${g.throws+1} de 3)</button>`:""}</div>`;
+  else if(!g.over&&!mine)h+=`<div class="pan mut">Esperando a ${esc(P[ti].name)}…</div>`;
+  return h}
+function genView(g,me,U,o){const P=g.players;let st=g.over?`<div class="pan win">🏆 ${g.over.tie.length>1?"¡Empate entre "+g.over.tie.map(i=>esc(P[i].name)).join(" y ")+"!":"¡Gana "+esc(P[g.over.w].name)+"!"} · ${esc(g.over.why)}</div>`:`<div class="pan banner ${G_mine(g,me)?"go":""}">${R.mode==="online"?(G_mine(g,me)?"Tu turno":"Esperando a "+esc(P[g.t].name)):"Juega "+esc(P[g.t].name)}</div>`;
+  const ac=g.over?`<button data-a="rematch">🔁 Revancha</button> <button class="sec" data-a="home">Salir</button>`:"";
+  return `<button class="sec" data-a="home">← Salir</button>`+st+genBoard(g,U,{me})+`<div class="row">${ac}</div><div class="mut" style="margin-top:8px">${(g.log||[]).map(esc).join("<br>")}</div>`}
+const G_mine=(g,me)=>g.players[g.t].id===me;
+const genFrom=sp=>{const g=genState([{id:"w",name:"Vos"},{id:"b",name:"Rival"}],{});Object.assign(g,clone(sp||{}));return g};
+const GS=(g,q,h,ok,good,sol)=>({g,q,h,mk:[],ok,good,sol:sol||[]}),FULLSC={"1":3,"2":4,"3":6,"4":8,"5":10,"6":12};
+const GST={
+ esc:GS({dice:[2,3,4,5,6],throws:3},"Tenés <b>escalera</b> (2-3-4-5-6). Anotala en «Escalera».","Tocá «Escalera» en tu columna y después «Anotar».",(m,g)=>g.sc[0].esc===20?true:"Anotá la tirada en la categoría Escalera.","✅ Escalera armada: 20 puntos.",[["score","esc"]]),
+ escS:GS({dice:[1,2,3,4,5],throws:1},"¡Escalera <b>servida</b> (en el primer tiro)! Anotala: vale 5 puntos más.","Tocá «Escalera» y «Anotar».",(m,g)=>g.sc[0].esc===25?true:"Anotá la escalera servida.","✅ ¡Servida! 25 puntos.",[["score","esc"]]),
+ full:GS({dice:[3,3,3,6,6],throws:3},"Tenés <b>full</b> (tres 3 y dos 6). Anotalo.","Tocá «Full» y «Anotar».",(m,g)=>g.sc[0].full===30?true:"Anotá la tirada en Full.","✅ Full armado: 30 puntos.",[["score","full"]]),
+ fullS:GS({dice:[5,5,2,2,5],throws:1},"¡Full <b>servido</b>! Anotalo: son 35.","Tocá «Full» y «Anotar».",(m,g)=>g.sc[0].full===35?true:"Anotá el full servido.","✅ ¡Full servido: 35 puntos!",[["score","full"]]),
+ pok:GS({dice:[5,5,5,5,2],throws:3},"Tenés <b>póker</b> (cuatro 5). Anotalo.","Tocá «Póker» y «Anotar».",(m,g)=>g.sc[0].pok===40?true:"Anotá la tirada en Póker.","✅ Póker armado: 40 puntos.",[["score","pok"]]),
+ gen:GS({dice:[6,6,6,6,6],throws:2},"¡<b>Generala</b>! Cinco dados iguales en dos tiros. Anotala.","Tocá «Generala» y «Anotar».",(m,g)=>g.sc[0].gen===50?true:"Anotá la tirada en Generala.","✅ ¡Generala: 50 puntos!",[["score","gen"]]),
+ dob:GS({dice:[2,2,2,2,2],throws:3,sc:[{gen:50},{}]},"Ya tenés la Generala anotada (50) y volviste a sacar otra: anotala en <b>Doble generala</b> (100 puntos).","Tocá «Doble generala» y «Anotar».",(m,g)=>g.sc[0].dob===100?true:"Anotá la tirada en Doble generala.","✅ ¡Doble generala: 100 puntos!",[["score","dob"]]),
+ num:GS({dice:[4,4,4,2,1],throws:3},"Tenés tres 4. Anotá la tirada en la categoría del <b>4</b>.","Tocá «Cuatro» y «Anotar»: suman 12.",(m,g)=>g.sc[0]["4"]===12?true:"Anotá la tirada en «Cuatro».","✅ ¡Anotaste 12 en el 4!",[["score","4"]]),
+ tach:GS({dice:[1,2,2,4,6],throws:3,sc:[{...FULLSC,esc:20,full:30,pok:0},{}]},"No tenés ninguna jugada que sirva. <b>Tachá</b> la Generala (la más difícil de lograr).","Tocá «Generala» y «Tachar».",(m,g)=>g.sc[0].gen===0?true:"Tachá la Generala (0 puntos).","✅ Tachada: no sumás, pero conservás las otras categorías.",[["score","gen"]])};
+const GL=[
+{lv:0,t:"Objetivo y cómo es un turno",x:`<p><b>Objetivo:</b> sumar la mayor cantidad de puntos completando todas las <b>jugadas</b> (categorías) de tu planilla. Se juega con <b>5 dados</b>.</p><p>En tu turno tirás los 5 dados y podés volver a tirar hasta <b>2 veces más</b> (3 tiros en total), guardando los dados que te sirven. Al terminar anotás el resultado en <b>una</b> categoría libre. Si no te sirve ninguna, tachás una (0 puntos). Cada categoría se usa una sola vez.</p>`,
+ s:[GS({fix:[1,3,3,5,6]},"Hacé tu primer <b>tiro</b>.","Tocá «Tirar».",(m,g)=>g.throws===1?true:"Tocá «Tirar».","✅ ¡Primer tiro! Ahora podrías guardar dados y volver a tirar.",[["roll"]])]},
+{lv:0,t:"Guardar dados y volver a tirar",x:`<p>Después de cada tiro podés <b>guardar</b> los dados que querés conservar (tocándolos, se marcan con 🔒) y volver a tirar <b>solo los demás</b>. Tenés hasta 3 tiros por turno. Podés anotar antes de usar los 3 tiros si ya te conforma la jugada.</p>`,
+ s:[GS({dice:[3,3,5,2,6],throws:1,fix:[3,4,1]},"Tenés dos 3. <b>Guardalos</b> (tocá los dos primeros dados) y tirá los otros tres.","Tocá los dos primeros dados y después «Tirar de nuevo».",(m,g)=>g.throws===2?(g.dice[0]===3&&g.dice[1]===3?true:"Primero guardá los dos 3 (tocándolos) y recién después tirá."):"cont","✅ ¡Conservaste los 3 y volviste a tirar solo el resto!",[["hold",0],["hold",1],["roll"]])]},
+{lv:0,t:"Anotar números",x:`<p>Las categorías <b>Unos, Dos… Seis</b> suman todos los dados que muestran ese número. Con 4-4-4-2-1 anotás <b>12</b> en «Cuatro» (3 × 4). Podés elegir cualquier categoría libre, aunque no sea la más obvia.</p>`,s:[GST.num]},
+{lv:1,t:"Escalera",x:`<p><b>Escalera</b>: cinco números seguidos. Valen tres: <b>1-2-3-4-5</b>, <b>2-3-4-5-6</b> y <b>3-4-5-6-1</b> (el 1 puede ir después del 6). Vale <b>20</b>, o <b>25 si es servida</b> (se arma en el primer tiro).</p>`,s:[GST.esc,GST.escS]},
+{lv:1,t:"Full",x:`<p><b>Full</b>: tres dados iguales y otros dos iguales entre sí (por ejemplo 3-3-3-6-6). Vale <b>30</b>, o <b>35 si es servido</b>.</p>`,s:[GST.full,GST.fullS]},
+{lv:1,t:"Póker",x:`<p><b>Póker</b>: cuatro dados iguales. Vale <b>40</b>, o <b>45 si es servido</b>. Cinco dados iguales también se pueden anotar como póker.</p>`,s:[GST.pok]},
+{lv:1,t:"Generala y doble generala",x:`<p><b>Generala</b>: cinco dados iguales, <b>50 puntos</b>. Si ya anotaste tu Generala (50) y volvés a sacar otra, podés anotarla en <b>Doble generala</b>: <b>100 puntos</b>.</p><p>Si la sacás <b>servida</b> (en el primer tiro) <b>ganás la partida</b> al instante, salvo que ya hayas tachado la Generala.</p>`,s:[GST.gen,GST.dob]},
+{lv:1,t:"Tachar una jugada",x:`<p>Cada turno hay que anotar algo. Si la tirada no te sirve para nada, <b>tachás</b> una categoría libre (queda en 0). Conviene tachar la más difícil de lograr (Generala, Doble generala o Póker) y no una que todavía puede darte muchos puntos.</p>`,s:[GST.tach]},
+{lv:2,t:"Qué guardar: estrategia",x:`<ul><li><b>Guardá lo que más se repite</b>: pares, tríos y póker acercan a Full, Póker y Generala.</li><li>Con 4 dados seguidos (por ejemplo 2-3-4-5) buscá la <b>escalera</b>.</li><li>Las categorías de números suman poco: dejá los <b>5 y 6</b> para cuando salgan muchos.</li><li>No tachés lo que todavía puede salir: tachá lo más difícil.</li><li>Una <b>servida</b> (primer tiro) vale 5 más: si ya tenés Escalera, Full o Póker en el primer tiro, ¡anotala!</li></ul>`,
+ s:[GS({dice:[4,4,4,1,2],throws:1,fix:[4,4]},"Tenés tres 4. Guardalos, tirá los otros dos (te van a salir 4 y 4) y <b>anotá la Generala</b>.","Guardá los primeros tres dados, tirá de nuevo y anotá en «Generala».",(m,g)=>g.sc[0].gen===50?true:"cont","✅ ¡Generala en dos tiros: 50 puntos!",[["hold",0],["hold",1],["hold",2],["roll"],["score","gen"]])]},
+{lv:2,t:"Cómo se gana",x:`<p>La partida termina cuando todos completaron sus categorías: gana quien tenga <b>más puntos</b> (si empatan, comparten la victoria). La única forma de ganar antes es sacar <b>Generala servida</b>. Anotá siempre algo en cada turno y llevá la cuenta del total de los rivales.</p>`,s:[]},
+{lv:2,t:"Examen final",x:`<p>Resolvé las 5 situaciones seguidas: anotar números, escalera servida, full, póker y tachar.</p>`,s:[GST.num,GST.escS,GST.full,GST.pok,GST.tach]}
+];
+
+/* ============================ REVERSI ============================ */
+const RD=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]],rvLog=(g,t)=>{g.log=(g.log||[]).concat(t).slice(-4)};
+function rvFlips(bd,i,c){if(bd[i])return[];const o=c==="b"?"w":"b",out=[];
+  for(const[dr,dc]of RD){let r=(i>>3)+dr,cl=(i&7)+dc;const line=[];while(r>=0&&r<8&&cl>=0&&cl<8&&bd[r*8+cl]===o){line.push(r*8+cl);r+=dr;cl+=dc}
+    if(line.length&&r>=0&&r<8&&cl>=0&&cl<8&&bd[r*8+cl]===c)out.push(...line)}return out}
+function rvMoves(g,c){const out=[];for(let i=0;i<64;i++){const f=rvFlips(g.bd,i,c||g.turn);if(f.length)out.push({i,fl:f})}return out}
+const rvCount=g=>({b:g.bd.filter(x=>x==="b").length,w:g.bd.filter(x=>x==="w").length});
+function rvState(pl,rows,turn){const bd=Array(64).fill("");if(rows)rows.forEach((row,r)=>[...row].forEach((ch,c)=>{bd[r*8+c]=ch==="."?"":ch}));else{bd[27]="b";bd[36]="b";bd[28]="w";bd[35]="w"}
+  return{players:pl,bd,turn:turn||"b",over:null,log:["Empiezan las negras ⚫"],lastMove:null,moves:0}}
+function rvAfter(g){const nx=g.turn==="b"?"w":"b";if(rvMoves(g,nx).length){g.turn=nx;return}
+  if(rvMoves(g,g.turn).length){rvLog(g,(nx==="b"?"⚫":"⚪")+" no tiene jugadas y pasa el turno");return}
+  const c=rvCount(g);g.over={w:c.b>c.w?"b":c.w>c.b?"w":"d"}}
+function rvAct(g,me,a,p){if(g.over)return"La partida terminó";const wi=g.players.findIndex(x=>x.id===me);if(wi<0)return"No sos parte de esta partida";
+  if(a==="resign"){g.over={w:wi===0?"w":"b",why:"abandono"};return}
+  if(a!=="move")return"Acción inválida";if((g.turn==="b"?0:1)!==wi)return"No es tu turno";
+  const i=+p.i,fl=rvFlips(g.bd,i,g.turn);if(!fl.length)return"Esa jugada no da vuelta ninguna ficha";
+  g.bd[i]=g.turn;fl.forEach(x=>g.bd[x]=g.turn);g.lastMove={i,fl};g.moves++;rvLog(g,(g.turn==="b"?"⚫":"⚪")+" juega y da vuelta "+fl.length+" ficha"+(fl.length>1?"s":""));rvAfter(g)}
+function rvUI(U,a,p,g,me){if(a!=="u_sq"||g.over||g.players[g.turn==="b"?0:1].id!==me)return;if(rvFlips(g.bd,p,g.turn).length)return{go:["move",{i:p}]}}
+function rvBoard(g,U,o){o=o||{};const flip=!!o.flip,L=o.interactive===false||g.over?[]:rvMoves(g).map(m=>m.i),mk=o.marks||[];let h=`<div class="bd rv">`;
+  for(let k=0;k<64;k++){const i=flip?63-k:k,v=g.bd[i];h+=`<div class="sq ${g.lastMove&&g.lastMove.i===i?"lm":""} ${mk.includes(i)?"mk":""}" data-a="u_sq" data-p="${i}">${v?`<span class="rd ${v}"></span>`:""}${L.includes(i)?`<i class="dot"></i>`:""}</div>`}
+  return h+`</div>`}
+function rvView(g,me,U,o){const P=g.players,c=rvCount(g),online=R.mode==="online",ti=g.turn==="b"?0:1,mine=!g.over&&P[ti].id===me;
+  const st=g.over?`<div class="pan win">${g.over.w==="d"?"🤝 Empate":"🏆 Gana "+(g.over.w==="b"?"⚫":"⚪")+" "+esc(P[g.over.w==="b"?0:1].name)} · ⚫ ${c.b} a ⚪ ${c.w}${g.over.why?" · "+g.over.why:""}</div>`:`<div class="pan banner ${mine?"go":""}">${online?(mine?"Tu turno":"Esperando a "+esc(P[ti].name)):"Juega "+esc(P[ti].name)} ${g.turn==="b"?"⚫":"⚪"}</div>`;
+  const pn=(i,ch,n)=>`<div class="pan pl ${!g.over&&ti===i?"me":""}"><b>${ch} ${esc(P[i].name)}</b> <span class="mut">· ${n} fichas</span></div>`,fl=o&&o.flip;
+  return `<button class="sec" data-a="home">← Salir</button>`+st+pn(fl?0:1,fl?"⚫":"⚪",fl?c.b:c.w)+rvBoard(g,U,{flip:fl})+pn(fl?1:0,fl?"⚪":"⚫",fl?c.w:c.b)+`<div class="row">${g.over?`<button data-a="rematch">🔁 Revancha</button> <button class="sec" data-a="home">Salir</button>`:`<button class="sec" data-a="resignq">🏳️ Rendirse</button>`}</div><div class="mut" style="margin-top:8px">${(g.log||[]).map(esc).join("<br>")}</div>`}
+const RS=(rows,q,h,mk,ok,good)=>({rows,turn:"b",q,h,mk:(mk||[]),ok,good});
+const RV={corner:RS(["...wb...","........","........","...wb...","...bw...","........","........","........"].map((r,i)=>i===0?".wb.....":r),"Tenés la <b>esquina</b> a tu alcance. ¡Tomala!","La esquina de arriba a la izquierda encierra la ficha blanca.",[0],m=>m.i===0?true:"Buscá la esquina de arriba a la izquierda: nadie te la puede dar vuelta después.","✅ ¡Esquina conquistada! Esa ficha ya nunca se da vuelta."),
+ multi:RS(["........","...b.b..","...ww...","...?wb..","........","........","........","........"].map(r=>r.replace("?",".")),"Jugá donde se den vuelta fichas en <b>varias direcciones</b> a la vez.","Casilla del centro marcada: da vuelta 3 fichas.",[27],(m,g)=>m.fl.length===3?true:"Esa jugada da vuelta menos fichas. Probá en la casilla marcada.","✅ ¡Tres fichas dadas vuelta de un solo golpe!"),
+ flank:RS(null,"Poné una ficha en <b>d3</b>: la blanca de d4 queda encerrada entre tu ficha nueva y la negra de d5.","La casilla marcada está justo debajo de la ficha blanca.",[43],m=>m.i===43?true:"Probá en la casilla marcada (d3).","✅ ¡Flanqueaste! La ficha blanca se dio vuelta.")};
+const RVL=[
+{lv:0,t:"Objetivo y tablero",x:`<p>El Reversi (u Othello) se juega en un tablero de <b>8×8</b> con fichas negras y blancas. <b>Gana</b> quien tenga <b>más fichas de su color</b> cuando termine la partida. Empiezan las <b>negras</b>, con dos fichas de cada color en el centro.</p><p>En tu turno ponés una ficha en una casilla vacía (los puntitos marcan las jugadas posibles). No podés pasar si tenés jugada.</p>`,
+ s:[RS(null,"Hacé tu primer movimiento: tocá una casilla con puntito.","Cualquier casilla marcada sirve.",[],()=>true,"✅ ¡Tu primera jugada!")]},
+{lv:0,t:"Cómo se capturan fichas",x:`<p>Una jugada es válida solo si <b>encierra</b> una o más fichas rivales entre la ficha que ponés y otra tuya, en línea recta (horizontal, vertical o diagonal). Las fichas encerradas <b>se dan vuelta</b> y pasan a ser tuyas.</p>`,s:[RV.flank]},
+{lv:0,t:"Varias direcciones a la vez",x:`<p>Una sola ficha puede dar vuelta fichas en <b>varias direcciones</b> al mismo tiempo (hasta 8). Las jugadas que capturan más fichas suelen ser buenas, pero no siempre: a veces conviene capturar poco.</p>`,s:[RV.multi]},
+{lv:1,t:"Las esquinas",x:`<p>Las <b>cuatro esquinas</b> son las casillas más valiosas: una ficha en una esquina <b>nunca se puede dar vuelta</b> y sirve de apoyo para asegurar los bordes. Intentá tomarlas, y evitá jugar en las casillas vecinas a una esquina vacía (le regalás la esquina al rival).</p>`,s:[RV.corner]},
+{lv:1,t:"Pasar el turno",x:`<p>Si no tenés ninguna jugada válida, <b>pasás el turno</b> automáticamente y juega el rival (esto pasa solo cuando no hay jugadas). Si los dos jugadores se quedan sin jugadas, la partida termina aunque queden casillas vacías.</p>`,s:[]},
+{lv:1,t:"Fin de la partida",x:`<p>La partida termina cuando el tablero está lleno o cuando <b>ninguno de los dos</b> puede jugar. Se cuentan las fichas de cada color: gana quien tenga más; si hay igualdad, es <b>empate</b>.</p>`,s:[]},
+{lv:2,t:"Estrategia básica",x:`<ul><li><b>Las esquinas</b> valen oro: tomalas cuando puedas.</li><li><b>No captures de más al principio</b>: tener pocas fichas te da más jugadas posibles (movilidad) y limita al rival.</li><li>Evitá las casillas pegadas a una esquina vacía.</li><li>Los <b>bordes</b> son seguros cuando están anclados a una esquina.</li><li>En el final del juego, contá bien cada jugada: ahí sí importa cuántas fichas das vuelta.</li></ul>`,s:[]},
+{lv:2,t:"Examen final",x:`<p>Resolvé las 3 situaciones seguidas: flanquear, capturar en varias direcciones y tomar una esquina.</p>`,s:[RV.flank,RV.multi,RV.corner]}
+];
+
+/* ============================ CUATRO EN LÍNEA ============================ */
+const C4D=[[0,1],[1,0],[1,1],[1,-1]];
+const c4Row=(bd,c)=>{for(let r=5;r>=0;r--)if(!bd[r*7+c])return r;return-1};
+function c4Line(bd,r,c,p){for(const[dr,dc]of C4D){const cells=[r*7+c];for(const sg of[1,-1]){let rr=r+dr*sg,cc=c+dc*sg;while(rr>=0&&rr<6&&cc>=0&&cc<7&&bd[rr*7+cc]===p){cells.push(rr*7+cc);rr+=dr*sg;cc+=dc*sg}}if(cells.length>=4)return cells}return null}
+function c4State(pl,rows,turn){const bd=Array(42).fill("");if(rows)rows.forEach((row,r)=>[...row].forEach((ch,c)=>{bd[r*7+c]=ch==="."?"":ch}));return{players:pl,bd,turn:turn||"r",over:null,win:null,lastMove:null,moves:0}}
+function c4Act(g,me,a,p){if(g.over)return"La partida terminó";const wi=g.players.findIndex(x=>x.id===me);if(wi<0)return"No sos parte de esta partida";
+  if(a==="resign"){g.over={w:wi===0?"y":"r",why:"abandono"};return}
+  if(a!=="move")return"Acción inválida";if((g.turn==="r"?0:1)!==wi)return"No es tu turno";
+  const c=+p.c;if(!(c>=0&&c<7))return"Columna inválida";const r=c4Row(g.bd,c);if(r<0)return"Esa columna está llena";
+  g.bd[r*7+c]=g.turn;g.lastMove={r,c};g.moves++;const w=c4Line(g.bd,r,c,g.turn);
+  if(w){g.win=w;g.over={w:g.turn};return}if(g.bd.every(Boolean)){g.over={w:"d"};return}g.turn=g.turn==="r"?"y":"r"}
+function c4UI(U,a,p,g,me){if(a!=="u_col"||g.over||g.players[g.turn==="r"?0:1].id!==me)return;return{go:["move",{c:p}]}}
+function c4Board(g,U,o){o=o||{};const live=o.interactive!==false&&!g.over,mk=o.marks||[];let h=`<div class="c4">`;
+  for(let r=0;r<6;r++)for(let c=0;c<7;c++){const v=g.bd[r*7+c],w=g.win&&g.win.includes(r*7+c);h+=`<div class="c4c ${mk.includes(c)?"mk":""}" data-rc="${r},${c}" ${live?`data-a="u_col" data-p="${c}"`:""}><span class="c4d ${v} ${w?"w":""}"></span></div>`}
+  return h+`</div>`}
+function c4View(g,me,U,o){const P=g.players,online=R.mode==="online",ti=g.turn==="r"?0:1,mine=!g.over&&P[ti].id===me,ch=x=>x==="r"?"🔴":"🟡";
+  const st=g.over?`<div class="pan win">${g.over.w==="d"?"🤝 Empate: el tablero se llenó":"🏆 ¡Gana "+ch(g.over.w)+" "+esc(P[g.over.w==="r"?0:1].name)+"!"+(g.over.why?" · "+g.over.why:"")}</div>`:`<div class="pan banner ${mine?"go":""}">${online?(mine?"Tu turno":"Esperando a "+esc(P[ti].name)):"Juega "+esc(P[ti].name)} ${ch(g.turn)} · tocá una columna</div>`;
+  return `<button class="sec" data-a="home">← Salir</button>`+st+`<div class="row"><div class="pan pl ${!g.over&&ti===0?"me":""}">🔴 ${esc(P[0].name)}</div><div class="pan pl ${!g.over&&ti===1?"me":""}">🟡 ${esc(P[1].name)}</div></div>`+c4Board(g,U,{})+`<div class="row">${g.over?`<button data-a="rematch">🔁 Revancha</button> <button class="sec" data-a="home">Salir</button>`:`<button class="sec" data-a="resignq">🏳️ Rendirse</button>`}</div>`}
+const CS=(rows,q,h,mk,ok,good)=>({rows,turn:"r",q,h,mk:mk||[],ok,good});
+const C4X={
+ hor:CS(["......."," ......."," ......."," ......."," .......".trim(),"yrrr..y"].map((r,i)=>[".......",".......",".......",".......","y......","yrrr..y"][i]),"Tenés tres fichas rojas en fila. <b>Completá las cuatro</b> en horizontal.","Soltá la ficha en la columna que cierra la línea (la que no está bloqueada).",[4],(m,g)=>g.over&&g.over.w==="r"?true:"No cerraste la línea: buscá la columna que completa las cuatro rojas.","✅ ¡Cuatro en línea horizontal!"),
+ ver:CS([".......",".......",".......","...ry..","...ry..","...ry.."],"Tenés tres fichas apiladas. <b>Completá la vertical</b>.","Soltá otra ficha rojas encima en la misma columna.",[3],(m,g)=>g.over&&g.over.w==="r"?true:"Poné otra ficha roja sobre las tuyas.","✅ ¡Cuatro en línea vertical!"),
+ dia:CS([".......",".......",".......","..ry...",".ryr...","ryyyr.."],"Mirá la <b>diagonal</b>: te falta una ficha para completarla.","La diagonal sube desde la esquina de abajo a la izquierda; la ficha cae sobre la pila de la cuarta columna.",[3],(m,g)=>g.over&&g.over.w==="r"?true:"Buscá la columna donde tu ficha cae justo al final de la diagonal.","✅ ¡Cuatro en línea en diagonal!"),
+ blk:CS([".......",".......",".......",".......","rr.....","ryyy..."],"El rival (amarillo) tiene <b>tres seguidas</b> y puede ganar. ¡<b>Bloqueá</b>!","Poné tu ficha en la columna que usaría el rival para completar la línea.",[4],(m,g)=>m.c===4?true:"Si no bloqueás la columna 5, el rival completa la línea: ¡bloqueá!","✅ ¡Bloqueado! Si no, perdías.")};
+const C4L=[
+{lv:0,t:"Objetivo y cómo se juega",x:`<p>Es un tablero vertical de <b>7 columnas y 6 filas</b>. Cada jugador (rojo y amarillo) suelta una ficha por turno en una columna y la ficha <b>cae hasta el fondo</b> o hasta apoyarse sobre otra. Gana quien forma primero una línea de <b>4 fichas seguidas</b>: horizontal, vertical o diagonal.</p>`,
+ s:[CS(null,"Soltá tu primera ficha en la <b>columna del centro</b>.","Tocá la columna del medio (la cuarta).",[3],m=>m.c===3?true:"Probá en la columna del centro: es la más valiosa.","✅ ¡Buen comienzo! El centro participa en más líneas posibles.")]},
+{lv:0,t:"Líneas horizontales",x:`<p>Las líneas <b>horizontales</b> se arman fila por fila. Cuidá que los costados estén libres: si el rival bloquea una punta, te queda una sola forma de cerrarla.</p>`,s:[C4X.hor]},
+{lv:0,t:"Líneas verticales",x:`<p>Las líneas <b>verticales</b> son las más fáciles de ver y de bloquear: con tres apiladas, el rival tiene que poner ficha encima enseguida.</p>`,s:[C4X.ver]},
+{lv:1,t:"Diagonales",x:`<p>Las <b>diagonales</b> son las más difíciles de ver. Para completarlas hay que esperar a que las columnas vecinas se llenen hasta la altura justa. ¡Prestales atención al rival!</p>`,s:[C4X.dia]},
+{lv:1,t:"Bloquear al rival",x:`<p>Antes de armar tu jugada, <b>mirá siempre si el rival está por ganar</b> (tres seguidas con un extremo libre). Si es así, tenés que bloquearlo en ese mismo turno.</p>`,s:[C4X.blk]},
+{lv:2,t:"Estrategia",x:`<ul><li><b>Jugá al centro</b>: la columna central forma parte de más líneas posibles.</li><li>Buscá la <b>doble amenaza</b>: una jugada que crea dos formas de ganar a la vez, porque el rival solo puede bloquear una.</li><li>Cuidado con regalar una casilla: si ponés una ficha debajo de una casilla clave, el rival puede usarla.</li><li>Pensá en el <b>zugzwang</b>: a veces gana quien obliga al rival a dejar libre una casilla ganadora.</li></ul>`,s:[]},
+{lv:2,t:"Examen final",x:`<p>Resolvé las 4 situaciones: horizontal, vertical, diagonal y bloqueo.</p>`,s:[C4X.hor,C4X.ver,C4X.dia,C4X.blk]}
+];
+
 /* ============================ REGISTRO DE JUEGOS ============================ */
 const GAMES={
  chess:{name:"Ajedrez",icon:"♞",counts:[2],init:pl=>chessState(pl),turnOf:g=>g.over?null:g.players[g.turn==="w"?0:1].id,act:chessAct,ui:chessUI,board:chessBoard,flip:(g,me)=>g.players[1].id===me,
@@ -649,7 +805,12 @@ const GAMES={
  backgammon:{name:"Backgammon",icon:"🎲",counts:[2],cl:()=>["blancas","negras"],init:bgState,turnOf:g=>g.over?null:g.players[g.turn==="w"?0:1].id,act:bgAct,ui:bgUI,board:bgBoard,view:bgView,flip:(g,me)=>g.players[1].id===me,
   tut:{levels:["Nivel 1 · Lo básico","Nivel 2 · Reglas clave","Nivel 3 · Estrategia"],lessons:BL.map((l,i)=>({...l,id:"g"+i})),setup:s=>bgFromPts([{id:"w",name:"Vos (blancas)"},{id:"b",name:"Rival"}],s.b.pts,s.b)}},
  ludo:{name:"Ludo",icon:"🔴",counts:[2,3,4],cl:n=>n===2?["rojo","amarillo"]:["rojo","verde","amarillo","azul"],init:ludoState,turnOf:g=>g.over?null:g.players[g.t].id,act:ludoAct,ui:()=>{},board:ludoBoard,view:ludoView,flip:()=>false,
-  tut:{levels:["Nivel 1 · Lo básico","Nivel 2 · Reglas clave","Nivel 3 · Estrategia"],lessons:LDL.map((l,i)=>({...l,id:"l"+i})),setup:s=>ludoTut(s.l)}},reversi:{name:"Reversi",icon:"⚫",soon:1},cuatro:{name:"Cuatro en línea",icon:"🟡",soon:1}
+  tut:{levels:["Nivel 1 · Lo básico","Nivel 2 · Reglas clave","Nivel 3 · Estrategia"],lessons:LDL.map((l,i)=>({...l,id:"l"+i})),setup:s=>ludoTut(s.l)}},reversi:{name:"Reversi",icon:"⚫",counts:[2],cl:()=>["negras","blancas"],init:pl=>rvState(pl),turnOf:g=>g.over?null:g.players[g.turn==="b"?0:1].id,act:rvAct,ui:rvUI,board:rvBoard,view:rvView,flip:(g,me)=>g.players[1].id===me,
+  tut:{levels:["Nivel 1 · Lo básico","Nivel 2 · Reglas clave","Nivel 3 · Estrategia"],lessons:RVL.map((l,i)=>({...l,id:"r"+i})),setup:s=>rvState([{id:"w",name:"Vos (negras)"},{id:"b",name:"Rival (blancas)"}],s.rows,s.turn)}},
+ cuatro:{name:"Cuatro en línea",icon:"🟡",counts:[2],cl:()=>["rojo","amarillo"],init:pl=>c4State(pl),turnOf:g=>g.over?null:g.players[g.turn==="r"?0:1].id,act:c4Act,ui:c4UI,board:c4Board,view:c4View,flip:()=>false,
+  tut:{levels:["Nivel 1 · Lo básico","Nivel 2 · Reglas clave","Nivel 3 · Estrategia"],lessons:C4L.map((l,i)=>({...l,id:"f"+i})),setup:s=>c4State([{id:"w",name:"Vos (rojo)"},{id:"b",name:"Rival (amarillo)"}],s.rows,s.turn)}},
+ generala:{name:"Generala",icon:"⚅",counts:[2,3,4],opts:[{k:"dob",t:"Doble generala",v:["Sí","No"]},{k:"serv",t:"Generala servida gana",v:["Sí","No"]}],cl:()=>[],init:genState,turnOf:g=>g.over?null:g.players[g.t].id,act:genAct,ui:genUI,board:genBoard,view:genView,flip:()=>false,
+  tut:{levels:["Nivel 1 · Lo básico","Nivel 2 · Las jugadas","Nivel 3 · Estrategia"],lessons:GL.map((l,i)=>({...l,id:"e"+i})),setup:s=>genFrom(s.g)}},
 };
 for(const id of["chess","checkers"]){const G=GAMES[id];G.view=viewOf(G,G.board)}
 
@@ -657,8 +818,8 @@ for(const id of["chess","checkers"]){const G=GAMES[id];G.view=viewOf(G,G.board)}
 let R={},UI={},db=null,me=null,TUT=null,deferred=null,busy=false;
 const ANIM={sig:null,rn:null};
 const DP={1:[[2,2]],2:[[1,1],[3,3]],3:[[1,1],[2,2],[3,3]],4:[[1,1],[1,3],[3,1],[3,3]],5:[[1,1],[1,3],[2,2],[3,1],[3,3]],6:[[1,1],[2,1],[3,1],[1,3],[2,3],[3,3]]},DROT={1:[0,0],2:[0,-90],3:[-90,0],4:[90,0],5:[0,90],6:[0,180]};
-const die3d=(v,sz,cls)=>`<span class="dwrap ${cls||""}" style="--sz:${sz}px"><span class="dtilt"><span class="d3" data-v="${v}" style="transform:rotateX(${DROT[v][0]}deg) rotateY(${DROT[v][1]}deg) rotateZ(0deg)">${[1,2,3,4,5,6].map(f=>`<span class="f f${f}">${DP[f].map(([r,c])=>`<i style="grid-area:${r}/${c}"></i>`).join("")}</span>`).join("")}</span></span></span>`;
-function rollAnim(){const ds=[...document.querySelectorAll(".d3")];ds.forEach((d,i)=>{if(!d.animate)return;const v=+d.dataset.v,[rx,ry]=DROT[v],r=()=>(Math.random()<.5?-1:1)*(360*(1+Math.floor(Math.random()*2))+Math.random()*80),dur=1000+i*130;
+const die3d=(v,sz,cls,at)=>`<span class="dwrap ${cls||""}" ${at||""} style="--sz:${sz}px"><span class="dtilt"><span class="d3" data-v="${v}" style="transform:rotateX(${DROT[v][0]}deg) rotateY(${DROT[v][1]}deg) rotateZ(0deg)">${[1,2,3,4,5,6].map(f=>`<span class="f f${f}">${DP[f].map(([r,c])=>`<i style="grid-area:${r}/${c}"></i>`).join("")}</span>`).join("")}</span></span></span>`;
+function rollAnim(){const ds=[...document.querySelectorAll(".dwrap:not(.held) .d3")];ds.forEach((d,i)=>{if(!d.animate)return;const v=+d.dataset.v,[rx,ry]=DROT[v],r=()=>(Math.random()<.5?-1:1)*(360*(1+Math.floor(Math.random()*2))+Math.random()*80),dur=1000+i*130;
   d.animate([{transform:`rotateX(${rx+r()}deg) rotateY(${ry+r()}deg) rotateZ(${r()}deg)`},{transform:`rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(0deg)`}],{duration:dur,easing:"cubic-bezier(.15,.7,.25,1)"});
   const w=d.closest(".dwrap");if(w&&w.animate)w.animate([{transform:"translateY(-110px) rotate(-10deg)",offset:0},{transform:"translateY(0)",offset:.42},{transform:"translateY(-30px)",offset:.6},{transform:"translateY(0)",offset:.76},{transform:"translateY(-9px)",offset:.9},{transform:"translateY(0)",offset:1}],{duration:dur})})}
 const rcOf=el=>el.getBoundingClientRect(),ctr=r=>[r.left+r.width/2,r.top+r.height/2];
@@ -671,6 +832,10 @@ function slide(game,S,delay){const M=S.lastMove,$q=x=>document.querySelector(x);
   else if(game==="ludo"&&M&&M.pi!=null){const col=S.cols[M.pi],cell=rc=>$q('.lc[data-rc="'+rc.join(",")+'"]'),pos=[];if(M.from<0)pos.push(M.from,0);else for(let p=M.from;p<=M.to;p++)pos.push(p);
     const cells=pos.map(p=>cell(lpos(col,p,M.k)));if(cells.every(Boolean)){const el=$q('.lp[data-pk="'+M.pi+"-"+M.k+'"]'),dur=Math.min(1500,170*(cells.length-1)+120);glide(el,cells.map(c=>ctr(rcOf(c))),dur,delay);
       (M.cap||[]).forEach(c=>{const slot=cell(lpos(S.cols[c.i],-1,c.k)),e2=$q('.lp[data-pk="'+c.i+"-"+c.k+'"]');if(slot&&e2)glide(e2,[ctr(rcOf(cells[cells.length-1])),ctr(rcOf(slot))],500,(delay||0)+dur)})}}
+  else if(game==="reversi"&&M&&M.fl){const q=i=>$q('.bd .sq[data-p="'+i+'"] .rd'),nw=S.bd[M.i],old=nw==="b"?"radial-gradient(circle at 35% 30%,#fff,#cfcfcf)":"radial-gradient(circle at 35% 30%,#666,#050505)",nb=nw==="b"?"radial-gradient(circle at 35% 30%,#666,#050505)":"radial-gradient(circle at 35% 30%,#fff,#cfcfcf)";
+    const p0=q(M.i);if(p0&&p0.animate)p0.animate([{transform:"scale(0)"},{transform:"scale(1.2)",offset:.7},{transform:"scale(1)"}],{duration:260,delay:delay||0,fill:"backwards"});
+    M.fl.forEach((x,k)=>{const d=q(x);if(d&&d.animate)d.animate([{transform:"rotateY(0deg)",background:old},{transform:"rotateY(90deg)",background:old,offset:.5},{transform:"rotateY(90deg)",background:nb,offset:.5},{transform:"rotateY(0deg)",background:nb}],{duration:520,delay:(delay||0)+260+k*90,fill:"backwards"})})}
+  else if(game==="cuatro"&&M){const e=$q('.c4c[data-rc="'+M.r+","+M.c+'"] .c4d'),b=$q(".c4");if(e&&b){const r=rcOf(e),bb=rcOf(b);glide(e,[[r.left+r.width/2,bb.top-r.height],[r.left+r.width/2,r.top+r.height/2]],320+70*M.r,delay)}}
   else if(game==="negocios"&&S.mvs&&S.mvs.length){let t=delay||0;const by={};S.mvs.forEach(m=>{(by[m.i]=by[m.i]||[]).push(m)});
     for(const i in by){const wp=[];by[i].forEach(m=>{if(!wp.length)wp.push(m.from);if(m.k==="f"){for(let q=m.from+1;q<=m.from+((m.to-m.from+40)%40||0);q++)wp.push(q%40)}else wp.push(m.to)});
       const cells=wp.map(q=>$q('.nq[data-p="'+q+'"]'));if(cells.every(Boolean))glide($q('.ntk[data-pi="'+i+'"]'),cells.map(c=>ctr(rcOf(c))),Math.min(2200,150*(cells.length-1)+120),t)}}}
