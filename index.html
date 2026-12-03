@@ -216,7 +216,7 @@ function frame(G,g,me,U,o,board){const flip=!!o.flip,top=flip?0:1,bot=flip?1:0,t
   let ac="";
   if(g.over)ac=`<button data-a="rematch">🔁 Revancha</button> <button class="sec" data-a="home">Salir</button>`;
   else{ac=`<button class="sec" data-a="resignq">🏳️ Rendirse</button> `;
-    if(!online)ac+=`<button class="sec" data-a="drawLocal">🤝 Tablas</button>`;
+    if(R.mode==="cpu"){}else if(!online)ac+=`<button class="sec" data-a="drawLocal">🤝 Tablas</button>`;
     else if(g.offer&&g.offer!==me)ac+=`<span class="mut">Te ofrecen tablas:</span> <button data-a="draw" data-p='"accept"'>Aceptar</button> <button class="sec" data-a="draw" data-p='"decline"'>Rechazar</button>`;
     else if(g.offer===me)ac+=`<span class="mut">Ofreciste tablas… esperando respuesta</span>`;
     else ac+=`<button class="sec" data-a="draw" data-p='"offer"'>🤝 Ofrecer tablas</button>`}
@@ -792,6 +792,112 @@ const C4L=[
 {lv:2,t:"Examen final",x:`<p>Resolvé las 4 situaciones: horizontal, vertical, diagonal y bloqueo.</p>`,s:[C4X.hor,C4X.ver,C4X.dia,C4X.blk]}
 ];
 
+/* ============================ COMPUTADORA (IA) ============================ */
+const AIrnd=a=>a[Math.floor(Math.random()*a.length)],AIT=[250,700,1500];
+/* ---- Ajedrez ---- */
+const CV={P:100,N:320,B:330,R:500,Q:900,K:0},cCen=i=>6-(Math.abs((i>>3)-3.5)+Math.abs((i&7)-3.5))*1.3;
+function cEval(g){let v=0;for(let i=0;i<64;i++){const p=g.bd[i];if(!p)continue;const t=p.toUpperCase(),w=p<"a",r=i>>3;let b=0;
+  if(t==="P")b=(w?6-r:r-1)*7+(((i&7)>=2&&(i&7)<=5)?3:0);else if(t==="N"||t==="B")b=cCen(i)*2.2;else if(t==="Q")b=cCen(i)*.6;
+  else if(t==="K"){const f=i&7;b=((w?r===7:r===0)&&(f<=2||f>=6))?25:(r>=2&&r<=5?-25:0)}
+  v+=(w?1:-1)*(CV[t]+b)}return v}
+function cOrder(g,L){return L.map(m=>{let sc=0;const x=g.bd[m.t];if(x)sc=10*CV[x.toUpperCase()]-CV[g.bd[m.f].toUpperCase()]/10;if(m.pr)sc+=800;if(m.cs)sc+=40;return[sc,m]}).sort((a,b)=>b[0]-a[0]).map(x=>x[1])}
+function chessAI(g,level){const L=legal(g).filter(m=>!m.pr||m.pr==="Q");if(!L.length)return null;const pack=m=>({a:"move",p:{f:m.f,t:m.t,pr:m.pr}});
+  if(level===0){if(Math.random()<.25)return pack(AIrnd(L));const sc=L.map(m=>{const h={...g,bd:g.bd.slice()};apply(h,m);return[(g.turn==="w"?1:-1)*cEval(h)+Math.random()*60,m]}).sort((a,b)=>b[0]-a[0]);return pack(sc[0][1])}
+  const maxD=level===1?2:4,ms=AIT[level],t0=Date.now();let nodes=0,stop=false;
+  const nm=(st,d,al,be,ply)=>{if(++nodes%150===0&&Date.now()-t0>ms)stop=true;if(stop)return 0;const M=legal(st);if(!M.length)return inCheck(st.bd,st.turn)?-99000+ply:0;if(d===0)return(st.turn==="w"?1:-1)*cEval(st);
+    let best=-1e9;for(const m of cOrder(st,M)){const h={...st,bd:st.bd.slice()};apply(h,m);const v=-nm(h,d-1,-be,-al,ply+1);if(stop)return 0;if(v>best){best=v;if(v>al)al=v}if(al>=be)break}return best};
+  let ord=cOrder(g,L),best=ord[0];
+  for(let d=1;d<=maxD;d++){let cb=null,cv=-1e9,al=-1e9;for(const m of ord){const h={...g,bd:g.bd.slice()};apply(h,m);const v=-nm(h,d-1,-1e9,-al,1);if(stop)break;if(v>cv){cv=v;cb=m}if(v>al)al=v}
+    if(stop)break;best=cb;ord=[cb].concat(ord.filter(x=>x!==cb));if(cv>90000)break}
+  return pack(best)}
+/* ---- Damas ---- */
+function dEval(st){let v=0;for(let i=0;i<64;i++){const p=st.bd[i];if(!p)continue;const w=p.toLowerCase()==="w",k=p===p.toUpperCase(),r=i>>3,x=k?320+(3.5-Math.abs(3.5-(i&7)))*2:100+(w?7-r:r)*5+((w?r===7:r===0)?8:0);v+=w?x:-x}return v}
+function dApplyLite(st,m){const bd=st.bd.slice(),a=m.path[0],e=m.path[m.path.length-1],p=bd[a];bd[a]="";m.cp.forEach(x=>bd[x]="");let np=p;if(p==="w"&&(e>>3)===0)np="W";if(p==="b"&&(e>>3)===7)np="B";bd[e]=np;return{bd,turn:st.turn==="w"?"b":"w"}}
+function checkersAI(g,level){const L=dLegal(g);if(!L.length)return null;const pack=m=>({a:"move",p:{path:m.path}});if(level===0&&Math.random()<.3)return pack(AIrnd(L));
+  const maxD=[2,4,8][level],ms=AIT[level],t0=Date.now();let nodes=0,stop=false;
+  const nm=(st,d,al,be,ply)=>{if(++nodes%150===0&&Date.now()-t0>ms)stop=true;if(stop)return 0;const M=dLegal(st);if(!M.length)return-90000+ply;if(d===0)return(st.turn==="w"?1:-1)*dEval(st);
+    let best=-1e9;for(const m of M.slice().sort((a,b)=>b.cp.length-a.cp.length)){const v=-nm(dApplyLite(st,m),d-1,-be,-al,ply+1);if(stop)return 0;if(v>best){best=v;if(v>al)al=v}if(al>=be)break}return best};
+  let ord=L.slice().sort((a,b)=>b.cp.length-a.cp.length),best=ord[0];
+  for(let d=1;d<=maxD;d++){let cb=null,cv=-1e9,al=-1e9;for(const m of ord){const v=-nm(dApplyLite(g,m),d-1,-1e9,-al,1)+(level===0?Math.random()*40:0);if(stop)break;if(v>cv){cv=v;cb=m}if(v>al)al=v}if(stop)break;best=cb;ord=[cb].concat(ord.filter(x=>x!==cb));if(cv>80000)break}
+  return pack(best)}
+/* ---- Reversi ---- */
+const RW=[100,-20,10,5,5,10,-20,100,-20,-50,-2,-2,-2,-2,-50,-20,10,-2,-1,-1,-1,-1,-2,10,5,-2,-1,-1,-1,-1,-2,5,5,-2,-1,-1,-1,-1,-2,5,10,-2,-1,-1,-1,-1,-2,10,-20,-50,-2,-2,-2,-2,-50,-20,100,-20,10,5,5,10,-20,100];
+function rvEval(st,c){const o=c==="b"?"w":"b";let v=0,cb=0,co=0;for(let i=0;i<64;i++){if(st.bd[i]===c){v+=RW[i];cb++}else if(st.bd[i]===o){v-=RW[i];co++}}
+  if(64-cb-co<=6)return(cb-co)*30+v*.2;return v+(rvMoves(st,c).length-rvMoves(st,o).length)*8}
+function reversiAI(g,level){const c=g.turn,L=rvMoves(g);if(!L.length)return null;const pack=m=>({a:"move",p:{i:m.i}});
+  if(level===0)return pack(Math.random()<.4?AIrnd(L):L.slice().sort((a,b)=>b.fl.length-a.fl.length)[0]);
+  const maxD=level===1?3:6,ms=AIT[level],t0=Date.now();let nodes=0,stop=false;
+  const ap=(st,m,col)=>{const bd=st.bd.slice();bd[m.i]=col;m.fl.forEach(x=>bd[x]=col);return{bd}};
+  const nm=(st,col,d,al,be)=>{if(++nodes%100===0&&Date.now()-t0>ms)stop=true;if(stop)return 0;const o=col==="b"?"w":"b",M=rvMoves(st,col);
+    if(!M.length){if(!rvMoves(st,o).length)return(st.bd.filter(x=>x===col).length-st.bd.filter(x=>x===o).length)*1000;return-nm(st,o,d,-be,-al)}
+    if(d===0)return rvEval(st,col);M.sort((a,b)=>RW[b.i]-RW[a.i]);let best=-1e9;for(const m of M){const v=-nm(ap(st,m,col),o,d-1,-be,-al);if(stop)return 0;if(v>best){best=v;if(v>al)al=v}if(al>=be)break}return best};
+  let ord=L.slice().sort((a,b)=>RW[b.i]-RW[a.i]),best=ord[0];const o=c==="b"?"w":"b";
+  for(let d=1;d<=maxD;d++){let cb=null,cv=-1e9,al=-1e9;for(const m of ord){const v=-nm(ap(g,m,c),o,d-1,-1e9,-al);if(stop)break;if(v>cv){cv=v;cb=m}if(v>al)al=v}if(stop)break;best=cb;ord=[cb].concat(ord.filter(x=>x!==cb))}
+  return pack(best)}
+/* ---- Cuatro en línea ---- */
+function c4Eval(bd,p){const o=p==="r"?"y":"r",W=[0,1,6,40,0];let v=0;
+  const win=(r,c,dr,dc)=>{let a=0,b=0;for(let k=0;k<4;k++){const x=bd[(r+dr*k)*7+c+dc*k];if(x===p)a++;else if(x===o)b++}if(a&&b)return 0;return a?W[a]:b?-W[b]:0};
+  for(let r=0;r<6;r++)for(let c=0;c<7;c++){if(c<=3)v+=win(r,c,0,1);if(r<=2)v+=win(r,c,1,0);if(r<=2&&c<=3)v+=win(r,c,1,1);if(r<=2&&c>=3)v+=win(r,c,1,-1)}
+  for(let r=0;r<6;r++){const x=bd[r*7+3];if(x===p)v+=4;else if(x===o)v-=4}return v}
+function cuatroAI(g,level){const p=g.turn,o=p==="r"?"y":"r",cols=[3,2,4,1,5,0,6].filter(c=>c4Row(g.bd,c)>=0);if(!cols.length)return null;const pack=c=>({a:"move",p:{c}});
+  if(level>=1){for(const c of cols){const r=c4Row(g.bd,c),bd=g.bd.slice();bd[r*7+c]=p;if(c4Line(bd,r,c,p))return pack(c)}
+    for(const c of cols){const r=c4Row(g.bd,c),bd=g.bd.slice();bd[r*7+c]=o;if(c4Line(bd,r,c,o))return pack(c)}}
+  if(level===0)return pack(Math.random()<.5?AIrnd(cols):cols[0]);
+  const maxD=level===1?4:8,ms=AIT[level],t0=Date.now();let nodes=0,stop=false;
+  const nm=(bd,col,d,al,be)=>{if(++nodes%200===0&&Date.now()-t0>ms)stop=true;if(stop)return 0;const oc=col==="r"?"y":"r",cs=[3,2,4,1,5,0,6].filter(c=>!bd[c]);if(!cs.length)return 0;if(d===0)return c4Eval(bd,col);
+    let best=-1e9;for(const c of cs){let r=5;while(bd[r*7+c])r--;bd[r*7+c]=col;const v=c4Line(bd,r,c,col)?90000+d:-nm(bd,oc,d-1,-be,-al);bd[r*7+c]="";if(stop)return 0;if(v>best){best=v;if(v>al)al=v}if(al>=be)break}return best};
+  let best=cols[0];for(let d=2;d<=maxD;d+=2){let cb=null,cv=-1e9,al=-1e9;for(const c of cols){const bd=g.bd.slice(),r=c4Row(bd,c);bd[r*7+c]=p;const v=c4Line(bd,r,c,p)?90000:-nm(bd,o,d-1,-1e9,-al);if(stop)break;if(v>cv){cv=v;cb=c}if(v>al)al=v}if(stop)break;best=cb}
+  return pack(best)}
+/* ---- Backgammon ---- */
+function bgRisk(st,p,c){let n=0;if(c==="w"){for(let q=Math.max(1,p-6);q<p;q++)if(st.pt[q]<0)n+=-st.pt[q];if(st.bar.b>0&&p<=6)n+=st.bar.b}else{for(let q=p+1;q<=Math.min(24,p+6);q++)if(st.pt[q]>0)n+=st.pt[q];if(st.bar.w>0&&p>=19)n+=st.bar.w}return n}
+function bgEval(st,c){const k=sg(c),o=c==="w"?"b":"w";let mp=st.bar[c]*25,op=st.bar[o]*25,pts=0,hp=0,pen=0;
+  for(let p=1;p<=24;p++){const n=st.pt[p]*k;if(n>0){mp+=n*(c==="w"?p:25-p);if(n===1)pen+=bgRisk(st,p,c)*((c==="w"?p<=6:p>=19)?7.5:4.5);else{pts++;if(c==="w"?p<=6:p>=19)hp++}}else if(n<0)op+=-n*(c==="w"?25-p:p)}
+  return(op-mp)+pts*3+hp*3+st.off[c]*7-st.off[o]*7+st.bar[o]*10-st.bar[c]*12-pen}
+function bgSeqs(g){const out=[],c=g.turn;const rec=(st,dice,path)=>{let any=false;for(const d of new Set(dice)){const rest=dice.slice();rest.splice(rest.indexOf(d),1);for(const m of bgSingles(st,c,d)){any=true;rec(bgApply(st,c,m),rest,path.concat(m))}}if(!any)out.push({path,st})};
+  rec({pt:g.pt,bar:g.bar,off:g.off},g.dice,[]);const mx=Math.max(...out.map(q=>q.path.length));let res=out.filter(q=>q.path.length===mx);
+  if(mx===1&&new Set(g.dice).size===2){const big=Math.max(...g.dice);if(res.some(q=>q.path[0].d===big))res=res.filter(q=>q.path[0].d===big)}return res}
+function backgammonAI(g,level){if(!g.rolled)return{a:"roll"};const L=bgLegal(g);if(!L.length)return null;const c=g.turn,pack=m=>({a:"move",p:{f:m.f,t:m.t}});
+  if(level===0||L.length===1)return pack(AIrnd(L));
+  if(level===1){let b=null,bv=-1e9;for(const m of L){const v=bgEval(bgApply(g,c,m),c)+Math.random()*3;if(v>bv){bv=v;b=m}}return pack(b)}
+  let b=null,bv=-1e9;for(const q of bgSeqs(g)){const v=bgEval(q.st,c);if(v>bv){bv=v;b=q}}return pack(b?b.path[0]:AIrnd(L))}
+/* ---- Ludo ---- */
+function ludoAI(g,level,ti){if(g.dice==null)return{a:"roll"};const M=lMov(g);if(!M.length)return null;if(level===0)return{a:"move",p:AIrnd(M)};
+  const col=g.cols[ti],arr=g.pcs[ti],d=g.dice,absOf=(c,pos)=>(13*c+pos)%52;
+  const threat=abs=>{if(LSAFE.has(abs))return 0;let n=0;g.players.forEach((q,j)=>{if(j===ti)return;g.pcs[j].forEach(x=>{if(x>=0&&x<=50){const dist=(abs-absOf(g.cols[j],x)+52)%52;if(dist>=1&&dist<=6)n++}})});return n};
+  let best=null,bv=-1e9;for(const k of M){const from=arr[k],to=from<0?0:from+d;let v=Math.random()*(level===1?25:3);
+    if(to<=50){const abs=absOf(col,to);if(LSAFE.has(abs))v+=25;else{g.players.forEach((q,j)=>{if(j===ti)return;g.pcs[j].forEach(x=>{if(x>=0&&x<=50&&absOf(g.cols[j],x)===abs)v+=100})});v-=threat(abs)*18}}
+    if(to===56)v+=90;else if(to>=51)v+=45;if(from<0)v+=60;else{if(from<=50&&threat(absOf(col,from)))v+=30;v+=to*.5;if(from<=50&&LSAFE.has(absOf(col,from))&&to<=50&&!LSAFE.has(absOf(col,to)))v-=8}
+    if(v>bv){bv=v;best=k}}return{a:"move",p:best}}
+/* ---- Negocios ---- */
+const gcount=(g,i,grp)=>grp.filter(q=>g.own[q]===i).length;
+function negVal(g,i,sq){const S=SQS[sq];let v=S[2];if(S[1]==="p"){const grp=NG[S[3]],mine=gcount(g,i,grp)+(g.own[sq]===i?0:1);v*=mine===grp.length?1.9:1+.18*(mine-1)}else if(S[1]==="st"){const n=STN.filter(q=>g.own[q]===i).length+(g.own[sq]===i?0:1);v*=1+.25*(n-1)}else v*=.9;return v}
+const negGive=(g,i,q)=>{const S=SQS[q];return S[2]*(S[1]==="p"&&NG[S[3]].every(x=>g.own[x]===i)?1.9:1)};
+function negAI(g,level,ti){const A=(a,p)=>({a,p}),cash=g.cash[ti],res=[300,180,120][level],owned=Object.keys(g.own).map(Number).filter(k=>g.own[k]===ti).sort((x,y)=>x-y);
+  if(g.trade){const T=g.trade,get=T.gf.reduce((s,q)=>s+negVal(g,ti,q),0)+T.mf,give=T.gt.reduce((s,q)=>s+negGive(g,ti,q),0)+T.mt;return level===0?A(Math.random()<.5?"tradeAccept":"tradeDecline"):A(get-give>(level===2?15:0)?"tradeAccept":"tradeDecline")}
+  if(g.auc){const a0=g.auc,S=SQS[a0.sq],v=negVal(g,ti,a0.sq)*[.7,.95,1.1][level],step=Math.max(10,Math.round(S[2]/100)*10),nb=a0.bid+step;
+    if(nb<=v&&nb<=cash-(level===2?20:60))return A("bid",nb);if(a0.bid+10<=v&&a0.bid+10<=cash-40)return A("bid",a0.bid+10);return A("pass")}
+  const mg=()=>{if(level>=1)for(const k of owned)if(!bErr(g,ti,k)&&cash-SQS[k][5]>=res)return A("build",k);
+    if(level>=1)for(const k of owned)if(g.mort[k]&&!uErr(g,ti,k)&&cash-unCost(SQS[k][2])>=res*2+100)return A("unmortgage",k);return null};
+  if(g.phase==="debt"){const D=g.debt;if(cash>=D.amt)return A("payDebt");for(const k of owned)if(!sErr(g,ti,k))return A("sell",k);const ms=owned.filter(k=>!mErr(g,ti,k)).sort((x,y)=>SQS[x][2]-SQS[y][2]);if(ms.length)return A("mortgage",ms[0]);return A("bankrupt")}
+  if(g.phase==="roll"){if(g.jl[ti]>=0){if(g.jcCh[ti]+g.jcCm[ti]>0)return A("useCard");if(level>=1&&cash>res+150)return A("payJail")}const m=mg();if(m)return m;return A("roll")}
+  if(g.phase==="buy"){const S=SQS[g.pos[ti]],comp=S[1]==="p"&&gcount(g,ti,NG[S[3]])+1===NG[S[3]].length,ok=cash>=S[2]&&(comp||cash-S[2]>=res*(S[1]==="st"?.5:1));return level===0?A(cash>=S[2]&&Math.random()<.6?"buy":"decline"):A(ok?"buy":"decline")}
+  if(g.phase==="act"){const m=mg();if(m)return m;return A("end")}return null}
+/* ---- Generala ---- */
+const GAVG={"1":2.5,"2":5,"3":7.5,"4":10,"5":12.5,"6":15,esc:12,full:14,pok:10,gen:4,dob:1};
+function genAI(g,level,ti){if(g.throws===0)return{a:"roll"};const d=g.dice,c=gcnt(d),cats=gcats(g).filter(x=>g.sc[ti][x]===undefined);
+  const bestCat=()=>{let b=null,bv=-1e9;for(const x of cats){const p=gscore(g,ti,x,d,g.throws),v=level===0?p+Math.random()*3:p-GAVG[x]*(level===2?1:.7)+(p===0?-8:0)+Math.random()*(level===1?2:0);if(v>bv){bv=v;b=x}}
+    if(gscore(g,ti,b,d,g.throws)===0)b=cats.slice().sort((x,y)=>GAVG[x]-GAVG[y])[0];return b};
+  if(g.throws>=3)return{a:"score",p:bestCat()};
+  if(level>0){const b=bestCat(),p=gscore(g,ti,b,d,g.throws);if(p>=({gen:50,pok:40,full:30,esc:20,dob:100}[b]||99))return{a:"score",p:b}}
+  const want=[false,false,false,false,false],seqs=[[1,2,3,4,5],[2,3,4,5,6],[1,3,4,5,6]].map(q=>q.filter(x=>d.includes(x))).sort((x,y)=>y.length-x.length),bs=seqs[0];let mv=1,mc=0;for(let f=6;f>=1;f--)if(c[f]>mc){mc=c[f];mv=f}
+  if(level>=1&&cats.includes("esc")&&bs.length>=4&&mc<=2){const used=new Set();d.forEach((x,k)=>{if(bs.includes(x)&&!used.has(x)){used.add(x);want[k]=true}})}
+  else if(level===0&&Math.random()<.4)d.forEach((x,k)=>want[k]=Math.random()<.5);
+  else{const pairs=[1,2,3,4,5,6].filter(f=>c[f]>=2);if(level>=1&&mc<=2&&pairs.length>=2&&cats.includes("full"))d.forEach((x,k)=>want[k]=pairs.includes(x));else d.forEach((x,k)=>want[k]=x===mv)}
+  if(!want.some(Boolean)&&level>=1){const hi=Math.max(...d);d.forEach((x,k)=>want[k]=x===hi)}
+  for(let k=0;k<5;k++)if(g.held[k]!==want[k])return{a:"hold",p:k};
+  if(want.every(Boolean))return{a:"score",p:bestCat()};return{a:"roll"}}
+const AI={chess:chessAI,checkers:checkersAI,reversi:reversiAI,cuatro:cuatroAI,backgammon:backgammonAI,ludo:ludoAI,negocios:negAI,generala:genAI};
+
 /* ============================ REGISTRO DE JUEGOS ============================ */
 const GAMES={
  chess:{name:"Ajedrez",icon:"♞",counts:[2],init:pl=>chessState(pl),turnOf:g=>g.over?null:g.players[g.turn==="w"?0:1].id,act:chessAct,ui:chessUI,board:chessBoard,flip:(g,me)=>g.players[1].id===me,
@@ -815,7 +921,13 @@ const GAMES={
 for(const id of["chess","checkers"]){const G=GAMES[id];G.view=viewOf(G,G.board)}
 
 /* ============================ PLATAFORMA ============================ */
-let R={},UI={},db=null,me=null,TUT=null,deferred=null,busy=false;
+let R={},UI={},db=null,me=null,TUT=null,deferred=null,busy=false,CPUT=null;
+const cpuStop=()=>{clearTimeout(CPUT);CPUT=null};
+function cpuSchedule(){if(R.mode!=="cpu")return;cpuStop();const S=R.S,G=GAMES[R.game];if(!S||S.over)return;const id=G.turnOf(S);if(!id||!R.cpu.ids.includes(id))return;
+  const delay=(S.rn&&R.cpuRn!==S.rn)?1500:700;R.cpuRn=S.rn;const key=S.seq||0;if(R.cpu.level>=1&&["chess","checkers","reversi","cuatro"].includes(R.game))toast("🤖 La computadora está pensando…");CPUT=setTimeout(()=>cpuStep(key),delay)}
+function cpuStep(key){if(R.mode!=="cpu")return;const S=R.S,G=GAMES[R.game];if(!S||S.over||(S.seq||0)!==key)return;const id=G.turnOf(S);if(!id||!R.cpu.ids.includes(id))return;
+  const idx=S.players.findIndex(p=>p.id===id);let mv=null;try{mv=AI[R.game](S,R.cpu.level,idx)}catch(e){console.warn("IA",e)}if(!mv)return;
+  const g=clone(S);g.lastMove=null;const e=G.act(g,id,mv.a,mv.p);if(e){console.warn("La IA propuso una jugada inválida",R.game,mv,e);return}g.seq=(g.seq||0)+1;R.S=g;UI={};render()}
 const ANIM={sig:null,rn:null};
 const DP={1:[[2,2]],2:[[1,1],[3,3]],3:[[1,1],[2,2],[3,3]],4:[[1,1],[1,3],[3,1],[3,3]],5:[[1,1],[1,3],[2,2],[3,1],[3,3]],6:[[1,1],[2,1],[3,1],[1,3],[2,3],[3,3]]},DROT={1:[0,0],2:[0,-90],3:[-90,0],4:[90,0],5:[0,90],6:[0,180]};
 const die3d=(v,sz,cls,at)=>`<span class="dwrap ${cls||""}" ${at||""} style="--sz:${sz}px"><span class="dtilt"><span class="d3" data-v="${v}" style="transform:rotateX(${DROT[v][0]}deg) rotateY(${DROT[v][1]}deg) rotateZ(0deg)">${[1,2,3,4,5,6].map(f=>`<span class="f f${f}">${DP[f].map(([r,c])=>`<i style="grid-area:${r}/${c}"></i>`).join("")}</span>`).join("")}</span></span></span>`;
@@ -852,20 +964,28 @@ if(typeof window!=="undefined"){
   if("serviceWorker" in navigator)window.addEventListener("load",()=>{try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(_){}});
 }
 async function install(){if(!deferred){toast("Usá el menú ⋮ del navegador → Instalar app");return}deferred.prompt();try{await deferred.userChoice}catch(_){}deferred=null;home()}
-function home(){if(R.unsub)R.unsub();R={};UI={};TUT=null;busy=false;ANIM.sig=ANIM.rn=null;
+function home(){cpuStop();if(R.unsub)R.unsub();R={};UI={};TUT=null;busy=false;ANIM.sig=ANIM.rn=null;
   $("#app").innerHTML=`<p class="mut">Elegí un juego</p><div class="row">`+Object.entries(GAMES).map(([k,g])=>`<button class="big ${g.soon?"sec":""}" data-a="gmenu" data-p='"${k}"' ${g.soon?"disabled":""}>${g.icon} ${g.name}${g.soon?" · pronto":""}</button>`).join("")+`</div>`+instHtml()}
-function gmenu(id){if(R.unsub)R.unsub();R={game:id};UI={};TUT=null;ANIM.sig=ANIM.rn=null;const G=GAMES[id];
+function gmenu(id){cpuStop();if(R.unsub)R.unsub();R={game:id};UI={};TUT=null;ANIM.sig=ANIM.rn=null;const G=GAMES[id];
   $("#app").innerHTML=`<button class="sec" data-a="home">← Juegos</button><h2>${G.icon} ${G.name}</h2>
   <div class="pan"><b>🎓 Aprende a jugar</b><p class="mut">Tutorial opcional por niveles, con prácticas. Podés elegir y repetir cualquier lección.</p><button data-a="tutmenu" data-p='"${id}"'>Abrir tutorial</button></div>
-  <div class="pan"><b>Jugar</b><br><button data-a="setup" data-p='"local"'>📱 Local (mismo dispositivo)</button> <button data-a="setup" data-p='"online"'>🌐 Online (cada uno en su dispositivo)</button></div>`}
-function setup(mode){const G=GAMES[R.game],multi=G.counts.length>1,ops=(G.opts||[]).map(o=>`<label>${o.t} <select class="op" data-k="${o.k}">${o.v.map(v=>`<option>${v}</option>`).join("")}</select></label><br>`).join(""),sel=ops+(multi?`<label>Jugadores <select id="n">${G.counts.map(n=>`<option>${n}</option>`).join("")}</select></label><br>`:"");
-  $("#app").innerHTML=`<button class="sec" data-a="gmenu" data-p='"${R.game}"'>← ${G.name}</button><h2>${G.icon} ${G.name} · ${mode==="local"?"Local":"Online"}</h2>`+(mode==="local"
+  <div class="pan"><b>Jugar</b><br><button data-a="setup" data-p='"cpu"'>🤖 Contra la computadora</button> <button data-a="setup" data-p='"local"'>📱 Local (mismo dispositivo)</button> <button data-a="setup" data-p='"online"'>🌐 Online (cada uno en su dispositivo)</button></div>`}
+function setup(mode){cpuStop();const G=GAMES[R.game],multi=G.counts.length>1,ops=(G.opts||[]).map(o=>`<label>${o.t} <select class="op" data-k="${o.k}">${o.v.map(v=>`<option>${v}</option>`).join("")}</select></label><br>`).join(""),
+  sel=ops+(multi?`<label>${mode==="cpu"?"Jugadores en total (vos + computadoras)":"Jugadores"} <select id="n">${G.counts.map(n=>`<option>${n}</option>`).join("")}</select></label><br>`:""),cl2=G.cl?G.cl(2):[];
+  const body=mode==="local"
    ?`<div class="pan">${sel}<p class="mut">Juegan en el mismo dispositivo, por turnos.</p><div id="lnames"></div><button data-a="startlocal">Empezar</button></div>`
+   :mode==="cpu"
+   ?`<div class="pan">${sel}<input id="cn" placeholder="Tu nombre" maxlength="14"><br><label>Dificultad <select id="lv"><option value="0">Fácil</option><option value="1" selected>Medio</option><option value="2">Difícil</option></select></label><br>${multi?"":`<label>Vos jugás <select id="cs"><option value="0">primero${cl2[0]?" ("+cl2[0]+")":""}</option><option value="1">segundo${cl2[1]?" ("+cl2[1]+")":""}</option><option value="r">al azar</option></select></label><br>`}<button data-a="startcpu">Empezar</button></div>`
    :`<div class="pan">${sel}<input id="nm1" placeholder="Tu nombre" maxlength="14"><br><label>Sala <select id="pub"><option value="1">Pública (aparece en la lista)</option><option value="0">Privada (solo con el código)</option></select></label><br>
    <button data-a="create">Crear sala</button><hr><input id="code" placeholder="Código de sala" maxlength="4" style="text-transform:uppercase"> <button data-a="joinc">Entrar con código</button><hr>
-   <button class="sec" data-a="list">Buscar salas públicas</button><div id="pubs"></div><p id="err" class="mut"></p></div>`);
+   <button class="sec" data-a="list">Buscar salas públicas</button><div id="pubs"></div><p id="err" class="mut"></p></div>`;
+  $("#app").innerHTML=`<button class="sec" data-a="gmenu" data-p='"${R.game}"'>← ${G.name}</button><h2>${G.icon} ${G.name} · ${{local:"Local",online:"Online",cpu:"Contra la computadora"}[mode]}</h2>`+body;
   const f=()=>{const n=multi?+$("#n").value:G.counts[0],cl=G.cl?G.cl(n):[];if($("#lnames"))$("#lnames").innerHTML=Array.from({length:n},(_,i)=>`<input class="ln" placeholder="Jugador ${i+1}${cl[i]?" ("+cl[i]+")":""}" maxlength="14">`).join("<br>")+"<br>"};
   if(multi)$("#n").onchange=f;f()}
+function startcpu(){const G=GAMES[R.game],multi=G.counts.length>1,n=multi?+$("#n").value:2,level=+($("#lv")&&$("#lv").value)||0,nm=($("#cn")&&$("#cn").value.trim())||"Jugador";
+  const cp=Array.from({length:n-1},(_,i)=>({id:"cpu"+(i+1),name:n===2?"Computadora":"Compu "+(i+1)})),hum={id:"p0",name:nm};let pl;
+  if(multi)pl=[hum].concat(cp);else{const sd=$("#cs")?$("#cs").value:"0",first=sd==="r"?Math.random()<.5:sd==="0";pl=first?[hum,cp[0]]:[cp[0],hum]}
+  R={game:R.game,mode:"cpu",me:"p0",cpu:{ids:cp.map(x=>x.id),level},S:G.init(pl,opts())};UI={};ANIM.sig=ANIM.rn=null;render()}
 function startlocal(){const pl=[...document.querySelectorAll(".ln")].map((e,i)=>({id:"p"+i,name:e.value.trim()||"Jugador "+(i+1)}));R={game:R.game,mode:"local",S:GAMES[R.game].init(pl,opts())};UI={};ANIM.sig=ANIM.rn=null;render()}
 async function conn(){if(db)return true;
   if(FIREBASE_CONFIG.apiKey==="PEGA_AQUI"){err("Para jugar online falta configurar Firebase en FIREBASE_CONFIG.");return false}
@@ -887,21 +1007,22 @@ function render(){if(!R.mode)return;const G=GAMES[R.game];let S,who,flip=false;
   if(R.mode==="online"){const r=R.room;if(!r){$("#app").textContent="Conectando…";return}
     if(!r.started){$("#app").innerHTML=`<h2>Sala ${esc(R.code)}</h2><p>${r.pub?"Pública":"Privada"} · ${G.icon} ${G.name} · ${r.players.length}/${r.n} jugadores</p><p class="mut">Compartí el código <b>${esc(R.code)}</b>. La partida empieza cuando se completa la sala.</p><div class="pan">${r.players.map(p=>esc(p.name)).join("<br>")}</div><button class="sec" data-a="home">Salir</button>`;return}
     S=r.S;who=me;flip=G.flip(S,me)}
+  else if(R.mode==="cpu"){S=R.S;who=R.me;flip=G.flip?G.flip(S,who):false}
   else{S=R.S;who=G.turnOf(S)||S.players[0].id}
-  $("#app").innerHTML=G.view(S,who,UI,{flip});paint(S,R.game)}
+  $("#app").innerHTML=G.view(S,who,UI,{flip});paint(S,R.game);cpuSchedule()}
 async function dispatch(a,p){const G=GAMES[R.game];
-  if(R.mode==="local"){const g=clone(R.S);g.lastMove=null;const e=G.act(g,G.turnOf(g),a,p);if(e){toast(e);return render()}g.seq=(g.seq||0)+1;R.S=g;UI={};return render()}
+  if(R.mode==="local"||R.mode==="cpu"){const g=clone(R.S);g.lastMove=null;const e=G.act(g,R.mode==="cpu"?R.me:G.turnOf(g),a,p);if(e){toast(e);return render()}g.seq=(g.seq||0)+1;R.S=g;UI={};return render()}
   const g=clone(R.room.S);g.lastMove=null;const e=G.act(g,me,a,p);if(e){toast(e);return render()}g.seq=(g.seq||0)+1;UI={};
   try{await db.collection("games").doc(R.code).update({S:g})}catch(x){toast("Error de conexión")}}
-const actorId=()=>R.mode==="local"?GAMES[R.game].turnOf(R.S):me;
-function go(a,p){const G=GAMES[R.game],S=R.mode==="online"?R.room.S:R.S,g2=clone(S),e=G.act(g2,actorId(),a,p);if(e){toast(e);return}dispatch(a,p)}
+const actorId=()=>R.mode==="local"?GAMES[R.game].turnOf(R.S):R.mode==="cpu"?R.me:me;
+function go(a,p){const G=GAMES[R.game],S=R.mode==="online"?R.room.S:R.S;if(R.mode==="cpu"&&a!=="resign"&&R.cpu.ids.includes(G.turnOf(R.S)))return;const g2=clone(S),e=G.act(g2,actorId(),a,p);if(e){toast(e);return}dispatch(a,p)}
 async function rematch(){const G=GAMES[R.game],S=R.mode==="online"?R.room.S:R.S,pl=S.players.slice(1).concat(S.players[0]),ns=G.init(pl,{short:S.short?"Corta":"Completa"});UI={};ANIM.sig=ANIM.rn=null;
-  if(R.mode==="local"){R.S=ns;return render()}try{await db.collection("games").doc(R.code).update({S:ns})}catch(e){toast("Error de conexión")}}
+  if(R.mode==="local"||R.mode==="cpu"){R.S=ns;return render()}try{await db.collection("games").doc(R.code).update({S:ns})}catch(e){toast("Error de conexión")}}
 
 /* ============================ TUTORIAL ============================ */
 const PROG=()=>{try{return JSON.parse(localStorage.getItem("tab-prog")||"{}")}catch(e){return{}}};
 const SAVE=p=>{try{localStorage.setItem("tab-prog",JSON.stringify(p))}catch(e){}};
-function tutMenu(id){if(R.unsub)R.unsub();R={game:id};TUT=null;UI={};ANIM.sig=ANIM.rn=null;const G=GAMES[id],pr=PROG()[id]||{},L=G.tut.lessons,done=L.filter(l=>pr[l.id]).length,next=L.findIndex(l=>!pr[l.id]);
+function tutMenu(id){cpuStop();if(R.unsub)R.unsub();R={game:id};TUT=null;UI={};ANIM.sig=ANIM.rn=null;const G=GAMES[id],pr=PROG()[id]||{},L=G.tut.lessons,done=L.filter(l=>pr[l.id]).length,next=L.findIndex(l=>!pr[l.id]);
   $("#app").innerHTML=`<button class="sec" data-a="gmenu" data-p='"${id}"'>← ${G.name}</button><h2>🎓 Aprende a jugar ${G.name}</h2><p class="mut">Es opcional: elegí cualquier lección y repetila cuantas veces quieras. Completadas: ${done}/${L.length}</p><div class="bar"><div style="width:${done/L.length*100}%"></div></div>`
     +(next>=0?`<button data-a="tutopen" data-p="${next}">${done?"▶ Continuar":"▶ Empezar"} · lección ${next+1}</button>`:`<div class="pan win">🏆 ¡Completaste el tutorial! Ya dominás el ${G.name}.</div>`)
     +G.tut.levels.map((lv,li)=>`<div class="pan"><b>${lv}</b>`+L.map((l,i)=>l.lv===li?`<div class="row" style="justify-content:space-between;margin-top:4px"><span>${pr[l.id]?"✅":"⬜"} ${i+1}. ${esc(l.t)}</span><button class="sec" data-a="tutopen" data-p="${i}">${pr[l.id]?"Repetir":"Abrir"}</button></div>`:"").join("")+`</div>`).join("")
@@ -931,7 +1052,7 @@ function tgo(a,p){const G=GAMES[TUT.game],L=G.tut.lessons[TUT.i],S=L.s[TUT.si],s
 
 /* ============================ EVENTOS ============================ */
 $("#app").onclick=e=>{if(busy)return;const t=e.target.closest("[data-a]");if(!t||t.disabled)return;const a=t.dataset.a,p=t.dataset.p?JSON.parse(t.dataset.p):null;
-  const m={home,install,gmenu,setup,startlocal,create,joinc:()=>join($("#code").value,myName()),joinp:c=>join(c,myName()),list,rematch,
+  const m={home,install,gmenu,setup,startlocal,startcpu,create,joinc:()=>join($("#code").value,myName()),joinp:c=>join(c,myName()),list,rematch,
     tutmenu:tutMenu,tutopen:tutOpen,tutwipe:id=>{if(confirm("¿Borrar tu progreso en este tutorial?")){const pr=PROG();delete pr[id];SAVE(pr);tutMenu(id)}},
     tuthint:()=>{TUT.hint=true;tutRender()},tutredo:()=>{tutLoad();tutRender()},tutnext:()=>{TUT.si++;tutLoad();tutRender()},tutread:()=>{tutDone();tutRender()},
     resignq:()=>{if(confirm("¿Querés rendirte?"))go("resign")},drawLocal:()=>{if(confirm("¿Aceptan las tablas los dos jugadores?"))go("draw","force")}};

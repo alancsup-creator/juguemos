@@ -1,7 +1,7 @@
 {
  "name": "Mesa de Juegos",
  "short_name": "Mesa",
- "description": "Ajedrez, damas, backgammon y ludo, con tutoriales. Jugá local u online.",
+ "description": "Ajedrez, damas, backgammon, ludo, negocios, reversi, cuatro en línea y generala, con tutoriales. Jugá local u online.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
