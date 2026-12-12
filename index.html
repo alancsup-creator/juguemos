@@ -920,7 +920,7 @@ function genAI(g,level,ti){if(g.throws===0)return{a:"roll"};const d=g.dice,c=gcn
   if(!want.some(Boolean)&&level>=1){const hi=Math.max(...d);d.forEach((x,k)=>want[k]=x===hi)}
   for(let k=0;k<5;k++)if(g.held[k]!==want[k])return{a:"hold",p:k};
   if(want.every(Boolean))return{a:"score",p:bestCat()};return{a:"roll"}}
-const AI={chess:chessAI,checkers:checkersAI,reversi:reversiAI,cuatro:cuatroAI,backgammon:backgammonAI,ludo:ludoAI,negocios:negAI,generala:genAI};
+const AI={chess:chessAI,checkers:checkersAI,reversi:reversiAI,cuatro:cuatroAI,backgammon:backgammonAI,ludo:ludoAI,negocios:negAI,generala:genAI, escaleras: escalerasAI, domino: dominoAI, burako: burakoAI};
 
 /* ============================ REGISTRO DE JUEGOS ============================ */
 const GAMES={
@@ -941,8 +941,524 @@ const GAMES={
   tut:{levels:["Nivel 1 · Lo básico","Nivel 2 · Reglas clave","Nivel 3 · Estrategia"],lessons:C4L.map((l,i)=>({...l,id:"f"+i})),setup:s=>c4State([{id:"w",name:"Vos (rojo)"},{id:"b",name:"Rival (amarillo)"}],s.rows,s.turn)}},
  generala:{name:"Generala",icon:"⚅",counts:[2,3,4],opts:[{k:"dob",t:"Doble generala",v:["Sí","No"]},{k:"serv",t:"Generala servida gana",v:["Sí","No"]}],cl:()=>[],init:genState,turnOf:g=>g.over?null:g.players[g.t].id,act:genAct,ui:genUI,board:genBoard,view:genView,flip:()=>false,
   tut:{levels:["Nivel 1 · Lo básico","Nivel 2 · Las jugadas","Nivel 3 · Estrategia"],lessons:GL.map((l,i)=>({...l,id:"e"+i})),setup:s=>genFrom(s.g)}},
+ escaleras:{name:"Escaleras y serpientes",icon:"🪜",counts:[2,3,4],opts:[{k:"exact",t:"Llegada exacta al 100",v:["Sí","No"]}],cl:()=>[],init:snkState,turnOf:g=>g.over?null:g.players[g.t].id,act:snkAct,ui:()=>{},board:snkBoard,view:snkView,flip:()=>false,
+  tut:{levels:["Nivel 1 · Lo básico"],lessons:SNKL.map((l,i)=>({...l,id:"s"+i})),setup:s=>snkState([{id:"w",name:"Vos"},{id:"b",name:"Rival"}],s.opts)}},
+ domino:{name:"Dominó",icon:"🁣",counts:[2,3,4],opts:[{k:"target",t:"Puntos objetivo",v:["100","150","200"]}],cl:()=>[],init:domState,turnOf:g=>g.over?null:g.players[g.t].id,act:domAct,ui:domUI,board:domBoard,view:domView,flip:()=>false,
+  tut:{levels:["Nivel 1 · Lo básico"],lessons:DOML.map((l,i)=>({...l,id:"dm"+i})),setup:s=>domState([{id:"w",name:"Vos"},{id:"b",name:"Rival"}],s.opts)}},
+ burako:{name:"Burako",icon:"🃏",counts:[2,4],opts:[{k:"goal",t:"Puntaje de partida",v:["3000","2000"]}],cl:()=>[],init:brkState,turnOf:g=>g.over?null:g.players[g.t].id,act:brkAct,ui:brkUI,board:brkBoard,view:brkView,flip:()=>false,
+  tut:{levels:["Nivel 1 · Lo básico"],lessons:BRKL.map((l,i)=>({...l,id:"br"+i})),setup:s=>brkState([{id:"w",name:"Vos"},{id:"b",name:"Rival"}],s.opts)}},
 };
+  
 for(const id of["chess","checkers"]){const G=GAMES[id];G.view=viewOf(G,G.board)}
+
+  /* ============================ ESCALERAS Y SERPIENTES ============================ */
+const SNK_LADDERS = { 4:14, 9:31, 20:38, 28:84, 40:59, 51:67, 63:81, 71:91 };
+const SNK_SNAKES  = { 17:7, 62:19, 64:60, 87:24, 93:73, 95:75, 99:78 };
+const SNK_JUMP = { ...SNK_LADDERS, ...SNK_SNAKES };
+const SNK_COL = ["#e53935", "#1e88e5", "#43a047", "#fb8c00"];
+
+function snkCellRC(pos1to100) {
+  const idx = pos1to100 - 1;
+  const rowFromBottom = Math.floor(idx / 10);
+  const r = 9 - rowFromBottom;
+  const inRow = idx % 10;
+  const c = rowFromBottom % 2 === 0 ? inRow : 9 - inRow;
+  return [r, c];
+}
+
+function snkState(pl, o) {
+  o = o || {};
+  const exact = o.exact !== "No";
+  return {
+    players: pl,
+    pos: Array(pl.length).fill(1),
+    t: 0,
+    dice: null,
+    exact,
+    over: null,
+    log: ["¡Empieza Escaleras y serpientes! Llegá al 100 para ganar."],
+    lastMove: null
+  };
+}
+
+function snkAct(g, me, a, p) {
+  if (g.over) return "La partida terminó";
+  const wi = g.players.findIndex(x => x.id === me);
+  if (wi < 0) return "No sos parte de esta partida";
+  if (g.t !== wi) return "No es tu turno";
+  if (a !== "roll") return "Acción inválida";
+
+  const d = (p && p.fix) ? p.fix : r6();
+  g.dice = d;
+  g.rn = Date.now();
+  const nm = g.players[wi].name;
+  const from = g.pos[wi];
+  let raw = from + d;
+  let note = "";
+
+  if (raw > 100) {
+    if (g.exact) {
+      g.lastMove = { pi: wi, from, to: from, kind: "bounce" };
+      g.log = (g.log || []).concat("🎲 " + nm + " sacó " + d + " y se pasa del 100: se queda en " + from).slice(-5);
+      g.t = (g.t + 1) % g.players.length;
+      return;
+    }
+    raw = 100;
+  }
+
+  let to = raw;
+  let kind = "normal";
+  if (SNK_LADDERS[raw]) {
+    to = SNK_LADDERS[raw];
+    kind = "ladder";
+    note = " · 🪜 ¡Escalera hasta " + to + "!";
+  } else if (SNK_SNAKES[raw]) {
+    to = SNK_SNAKES[raw];
+    kind = "snake";
+    note = " · 🐍 ¡Serpiente hasta " + to + "!";
+  }
+
+  g.pos[wi] = to;
+  g.lastMove = { pi: wi, from, mid: raw, to, kind };
+  g.log = (g.log || []).concat("🎲 " + nm + " sacó " + d + " (" + from + " → " + raw + ")" + note).slice(-5);
+
+  if (to === 100) {
+    g.over = { w: wi, why: "llegó al 100" };
+    return;
+  }
+  g.t = (g.t + 1) % g.players.length;
+}
+
+function snkBoard(g, U, o) {
+  o = o || {};
+  const mk = o.marks || [];
+  let cells = "";
+  for (let r = 0; r < 10; r++) {
+    for (let c = 0; c < 10; c++) {
+      const rowFromBottom = 9 - r;
+      const inRow = rowFromBottom % 2 === 0 ? c : 9 - c;
+      const num = rowFromBottom * 10 + inRow + 1;
+      const ladTo = SNK_LADDERS[num];
+      const snkTo = SNK_SNAKES[num];
+      const cls = ["sq", (r + c) % 2 === 0 ? "lt" : "dk", ladTo ? "mk" : "", mk.includes(num) ? "sel" : ""].filter(Boolean).join(" ");
+      const badge = ladTo ? `<span class="mut" style="font-size:11px;position:absolute;top:1px;right:2px">🪜${ladTo}</span>`
+        : snkTo ? `<span class="mut" style="font-size:11px;position:absolute;top:1px;right:2px">🐍${snkTo}</span>` : "";
+      const toks = g.players.map((pl, idx) => g.pos[idx] === num
+        ? `<span class="ntk" style="background:${SNK_COL[idx % SNK_COL.length]};position:static;display:inline-flex">${idx + 1}</span>` : "").join("");
+      cells += `<div class="${cls}" style="position:relative;flex-direction:column;font-size:12px" data-num="${num}"><b style="position:absolute;top:1px;left:3px;font-size:11px">${num}</b>${badge}<div class="row" style="gap:2px;justify-content:center">${toks}</div></div>`;
+    }
+  }
+  return `<div class="bd" style="grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr)">${cells}</div>`;
+}
+
+function snkView(g, me, U, o) {
+  o = o || {};
+  const G = GAMES.escaleras;
+  const mine = G.turnOf(g) === me;
+  const online = R.mode === "online";
+  const nm = esc(g.players[g.t].name);
+  const st = g.over
+    ? `<div class="pan win">🏆 ¡Gana ${esc(g.players[g.over.w].name)}! (${esc(g.over.why)})</div>`
+    : `<div class="pan banner ${mine ? "go" : ""}">${online ? (mine ? "Tu turno" : "Esperando a " + nm) : "Juega " + nm} · ${g.dice ? "Último dado: " + DICE[g.dice] + " (" + g.dice + ")" : "Tirar el dado"}</div>`;
+  const pl = `<div class="row">${g.players.map((p, i) => `<div class="pan pl ${!g.over && g.t === i ? "me" : ""}"><span class="ntk" style="background:${SNK_COL[i % SNK_COL.length]};position:static;display:inline-flex">${i + 1}</span> <b>${esc(p.name)}</b> · casilla <b>${g.pos[i]}</b></div>`).join("")}</div>`;
+  const ac = g.over
+    ? `<button data-a="rematch">🔁 Revancha</button> <button class="sec" data-a="home">Salir</button>`
+    : (mine ? `<button data-a="roll">🎲 Tirar dado</button>` : "");
+  return `<button class="sec" data-a="home">← Salir</button>` + st + pl + snkBoard(g, U, o) + `<div class="row">${ac}</div><div class="mut" style="margin-top:8px">${(g.log || []).map(esc).join("<br>")}</div>`;
+}
+
+const SNKL = [
+  { lv: 0, t: "Objetivo y turnos", x: `<p>Avanzás desde la casilla <b>1</b> hasta la <b>100</b> tirando un dado por turno. <b>Gana</b> el primero en llegar al 100.</p>`,
+    s: [{ q: "Tirá el dado para hacer tu primer movimiento.", h: "Tocá «Tirar dado».", mk: [], ok: (m, g) => g.pos[0] > 1 ? true : "Tocá «Tirar dado».", good: "✅ ¡En marcha!" }] },
+  { lv: 0, t: "Escaleras y serpientes", x: `<p>Si caés al pie de una <b>escalera (🪜)</b> subís directo hasta su cima; si caés en la cabeza de una <b>serpiente (🐍)</b> bajás hasta su cola.</p>`,
+    s: [{ q: "Estás en la casilla 1 y sacás un 3 (caés en 4 y subís por la escalera al 14).", h: "Tocá «Tirar dado».", mk: [4, 14], ok: (m, g) => g.pos[0] === 14 ? true : "Usá el botón «Tirar dado».", good: "✅ ¡Subiste por la escalera al 14!" }] }
+];
+
+function escalerasAI(g) {
+  return g.over ? null : { a: "roll" };
+}
+
+/* ============================ DOMINÓ ============================ */
+function domTiles() {
+  const out = [];
+  for (let a = 0; a <= 6; a++) for (let b = a; b <= 6; b++) out.push([a, b]);
+  return shuffle(out);
+}
+
+function domState(pl, o) {
+  o = o || {};
+  const target = +(o.target || 100);
+  const deck = domTiles();
+  const n = pl.length;
+  const per = n === 2 ? 7 : 5;
+  const hands = Array.from({ length: n }, () => deck.splice(0, per));
+  // Empieza quien tenga el doble más alto (o jugador 0)
+  let start = 0, bestD = -1;
+  hands.forEach((h, i) => h.forEach(([a, b]) => { if (a === b && a > bestD) { bestD = a; start = i; } }));
+  return {
+    players: pl, n, target,
+    scores: Array(n).fill(0),
+    hands, boneyard: deck,
+    chain: [], left: null, right: null,
+    t: start, passes: 0, over: null,
+    log: ["¡Empieza el dominó! Objetivo: " + target + " pts. Sale " + pl[start].name + "."],
+    lastMove: null
+  };
+}
+
+function domCanPlay(tile, left, right) {
+  if (left == null || right == null) return ["L", "R"];
+  const sides = [];
+  if (tile[0] === left || tile[1] === left) sides.push("L");
+  if (tile[0] === right || tile[1] === right) sides.push("R");
+  return sides;
+}
+
+function domHandPts(h) {
+  return h.reduce((s, [a, b]) => s + a + b, 0);
+}
+
+function domAct(g, me, a, p) {
+  if (g.over) return "La partida terminó";
+  const wi = g.players.findIndex(x => x.id === me);
+  if (wi < 0) return "No sos parte de esta partida";
+  if (g.t !== wi) return "No es tu turno";
+  const h = g.hands[wi];
+  const nm = g.players[wi].name;
+
+  if (a === "draw") {
+    if (!g.boneyard.length) return "No quedan fichas en el pozo";
+    const t = g.boneyard.pop();
+    h.push(t);
+    g.log = (g.log || []).concat("🁣 " + nm + " roba una ficha del pozo").slice(-5);
+    return;
+  }
+
+  if (a === "pass") {
+    if (h.some(t => domCanPlay(t, g.left, g.right).length)) return "Tenés fichas jugables: no podés pasar";
+    if (g.boneyard.length) return "Todavía hay fichas en el pozo: robá antes de pasar";
+    g.passes++;
+    g.log = (g.log || []).concat("⏭️ " + nm + " pasa").slice(-5);
+    if (g.passes >= g.n) {
+      // Juego cerrado: gana quien tenga menos puntos en mano
+      const totals = g.hands.map(domHandPts);
+      const minP = Math.min(...totals);
+      const winIdx = totals.indexOf(minP);
+      const gained = totals.reduce((s, v, idx) => idx === winIdx ? s : s + v, 0);
+      g.scores[winIdx] += gained;
+      g.log = (g.log || []).concat("🔒 Juego cerrado: gana la mano " + g.players[winIdx].name + " (+" + gained + " pts)").slice(-5);
+      if (g.scores[winIdx] >= g.target) g.over = { w: winIdx, why: "alcanzó " + g.scores[winIdx] + " puntos" };
+      else {
+        const fresh = domState(g.players, { target: g.target });
+        Object.assign(g, { ...fresh, scores: g.scores, log: g.log });
+      }
+      return;
+    }
+    g.t = (g.t + 1) % g.n;
+    return;
+  }
+
+  if (a !== "play") return "Acción inválida";
+  const idx = +p.idx, side = p.side;
+  const tile = h[idx];
+  if (!tile) return "Ficha inválida";
+  const sides = domCanPlay(tile, g.left, g.right);
+  if (!sides.includes(side)) return "Esa ficha no encaja en ese extremo";
+
+  h.splice(idx, 1);
+  g.passes = 0;
+  let placed = tile.slice();
+  if (g.left == null) {
+    g.chain.push(placed);
+    g.left = placed[0];
+    g.right = placed[1];
+  } else if (side === "L") {
+    placed = placed[1] === g.left ? placed : [placed[1], placed[0]];
+    g.chain.unshift(placed);
+    g.left = placed[0];
+  } else {
+    placed = placed[0] === g.right ? placed : [placed[1], placed[0]];
+    g.chain.push(placed);
+    g.right = placed[1];
+  }
+  g.lastMove = { pi: wi, tile: placed, side };
+  g.log = (g.log || []).concat("🁣 " + nm + " juega [" + placed[0] + "|" + placed[1] + "]").slice(-5);
+
+  if (!h.length) {
+    const gained = g.hands.reduce((s, x, j) => j === wi ? s : s + domHandPts(x), 0);
+    g.scores[wi] += gained;
+    g.log = (g.log || []).concat("🏆 " + nm + " se queda sin fichas y suma +" + gained + " pts").slice(-5);
+    if (g.scores[wi] >= g.target) g.over = { w: wi, why: "alcanzó " + g.scores[wi] + " puntos" };
+    else {
+      const fresh = domState(g.players, { target: g.target });
+      Object.assign(g, { ...fresh, scores: g.scores, log: g.log });
+    }
+    return;
+  }
+  g.t = (g.t + 1) % g.n;
+}
+
+function domUI(U, a, p, g, me) {
+  if (a === "u_dtile") { U.sel = U.sel === p ? null : p; return; }
+}
+
+function domBoard(g, U, o) {
+  o = o || {};
+  const viewIdx = o.viewIdx != null ? o.viewIdx : g.t;
+  const h = g.hands[viewIdx] || [];
+  const chainHtml = g.chain.length
+    ? g.chain.map(([a, b]) => `<span class="chip" style="font-weight:700">[${a}|${b}]</span>`).join(" ")
+    : `<span class="mut">Mesa vacía — jugá cualquier ficha</span>`;
+  const selTile = U.sel != null ? h[U.sel] : null;
+  const canSides = selTile ? domCanPlay(selTile, g.left, g.right) : [];
+
+  const handHtml = h.map((t, i) => {
+    const ok = domCanPlay(t, g.left, g.right).length > 0;
+    return `<button class="${U.sel === i ? "" : "sec"}" data-a="u_dtile" data-p="${i}" style="${ok ? "outline:2px solid var(--acc)" : ""}">[${t[0]}|${t[1]}]</button>`;
+  }).join(" ");
+
+  const sideBtns = canSides.map(s => `<button data-a="play" data-p='{"idx":${U.sel},"side":"${s}"}'>Poner a la ${s === "L" ? "izquierda (" + g.left + ")" : "derecha (" + g.right + ")"}</button>`).join(" ");
+
+  return `<div class="pan"><b>Mesa</b> (extremos: ${g.left ?? "—"} · ${g.right ?? "—"} · pozo: ${g.boneyard.length})<div class="row" style="margin-top:6px">${chainHtml}</div></div>`
+    + `<div class="pan"><b>Fichas de ${esc(g.players[viewIdx].name)}</b><div class="row" style="margin-top:6px">${handHtml || "<span class='mut'>Sin fichas</span>"}</div>`
+    + (sideBtns ? `<div class="row" style="margin-top:8px">${sideBtns}</div>` : "") + `</div>`;
+}
+
+function domView(g, me, U, o) {
+  o = o || {};
+  const G = GAMES.domino;
+  const mine = G.turnOf(g) === me;
+  const wi = g.players.findIndex(x => x.id === me);
+  const viewIdx = R.mode === "local" ? g.t : (wi >= 0 ? wi : 0);
+  const st = g.over
+    ? `<div class="pan win">🏆 ¡Gana ${esc(g.players[g.over.w].name)}! (${esc(g.over.why)})</div>`
+    : `<div class="pan banner ${mine ? "go" : ""}">${R.mode === "online" ? (mine ? "Tu turno" : "Esperando a " + esc(g.players[g.t].name)) : "Juega " + esc(g.players[g.t].name)}</div>`;
+  const sc = `<div class="row">${g.players.map((p, i) => `<div class="pan pl ${!g.over && g.t === i ? "me" : ""}"><b>${esc(p.name)}</b>: ${g.scores[i]} pts <span class="mut">(${g.hands[i].length} fichas)</span></div>`).join("")}</div>`;
+  const hasPlay = (g.hands[g.t] || []).some(t => domCanPlay(t, g.left, g.right).length > 0);
+  const ac = g.over
+    ? `<button data-a="rematch">🔁 Revancha</button> <button class="sec" data-a="home">Salir</button>`
+    : (mine ? `${!hasPlay && g.boneyard.length ? `<button data-a="draw">🁣 Robar del pozo</button> ` : ""}${!hasPlay && !g.boneyard.length ? `<button class="sec" data-a="pass">Pasar turno</button>` : ""}` : "");
+  return `<button class="sec" data-a="home">← Salir</button>` + st + sc + domBoard(g, U, { ...o, viewIdx }) + `<div class="row">${ac}</div><div class="mut" style="margin-top:8px">${(g.log || []).map(esc).join("<br>")}</div>`;
+}
+
+const DOML = [
+  { lv: 0, t: "Encajar fichas y sumar puntos", x: `<p>Cada ficha tiene dos números (0 a 6). En tu turno ponés una ficha que coincida con un extremo abierto de la mesa. Si no tenés jugada, robás del pozo (si hay) o pasás.</p>`,
+    s: [{ q: "Tenés [3|5] y en la mesa hay un 5 abierto. Jugá [3|5] a la derecha.", h: "Tocá [3|5] y luego «Poner a la derecha».", mk: [],
+      ok: (m, g) => g.right === 3 ? true : "Jugá [3|5] a la derecha.", good: "✅ ¡Encajaste la ficha!" }] }
+];
+
+function dominoAI(g, level, ti) {
+  if (g.over) return null;
+  const h = g.hands[ti] || [];
+  const plays = [];
+  h.forEach((t, idx) => domCanPlay(t, g.left, g.right).forEach(side => plays.push({ idx, side, pts: t[0] + t[1] })));
+  if (plays.length) {
+    plays.sort((a, b) => level === 0 ? Math.random() - 0.5 : b.pts - a.pts);
+    return { a: "play", p: { idx: plays[0].idx, side: plays[0].side } };
+  }
+  if (g.boneyard.length) return { a: "draw" };
+  return { a: "pass" };
+}
+
+/* ============================ BURAKO ============================ */
+const BRK_SUITS = ["♠", "♥", "♦", "♣"];
+const BRK_VALS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+const BRK_LBL = { 1: "A", 11: "J", 12: "Q", 13: "K" };
+
+function brkDeck() {
+  const d = [];
+  for (let deck = 0; deck < 2; deck++) {
+    for (const s of BRK_SUITS) for (const v of BRK_VALS) d.push({ id: deck + "-" + s + "-" + v, s, v, j: false });
+    d.push({ id: deck + "-J1", s: "★", v: 0, j: true });
+    d.push({ id: deck + "-J2", s: "★", v: 0, j: true });
+  }
+  return shuffle(d);
+}
+
+const brkCardTxt = c => c.j ? "🃏" : (BRK_LBL[c.v] || c.v) + c.s;
+const brkCardPts = c => c.j ? 50 : c.v === 1 ? 15 : c.v >= 8 ? 10 : 5;
+
+function brkState(pl, o) {
+  o = o || {};
+  const goal = +(o.goal || 3000);
+  const deck = brkDeck();
+  const n = pl.length;
+  const hands = Array.from({ length: n }, () => deck.splice(0, 11));
+  const muertos = [deck.splice(0, 11), deck.splice(0, 11)];
+  return {
+    players: pl, n, goal,
+    scores: Array(n).fill(0),
+    hands, deck, discard: [], muertos,
+    usedMuerto: [false, false],
+    melds: [], // { owner, cards: [...] }
+    t: 0, drew: false, over: null,
+    log: ["¡Empieza el Burako! Robá del mazo o del pozo y bajá juegos de 3+ cartas."],
+    lastMove: null
+  };
+}
+
+function brkValidMeld(cards) {
+  if (!Array.isArray(cards) || cards.length < 3) return false;
+  const jokers = cards.filter(c => c.j).length;
+  const real = cards.filter(c => !c.j);
+  if (!real.length) return false;
+  // Pierna: mismo valor, distintos palos
+  const sameVal = real.every(c => c.v === real[0].v);
+  const suits = new Set(real.map(c => c.s));
+  if (sameVal && suits.size === real.length && cards.length <= 4) return true;
+  // Escalera: mismo palo, valores consecutivos (A=1 bajo; comodín cubre huecos)
+  const sameSuit = real.every(c => c.s === real[0].s);
+  if (sameSuit) {
+    const vals = real.map(c => c.v).sort((a, b) => a - b);
+    for (let i = 1; i < vals.length; i++) if (vals[i] === vals[i - 1]) return false;
+    const span = vals[vals.length - 1] - vals[0] + 1;
+    const needed = span - vals.length;
+    if (needed <= jokers && span + (jokers - needed) <= 13) return true;
+  }
+  return false;
+}
+
+function brkAct(g, me, a, p) {
+  if (g.over) return "La partida terminó";
+  const wi = g.players.findIndex(x => x.id === me);
+  if (wi < 0) return "No sos parte de esta partida";
+  if (g.t !== wi) return "No es tu turno";
+  const h = g.hands[wi];
+  const nm = g.players[wi].name;
+
+  if (a === "drawDeck") {
+    if (g.drew) return "Ya robaste en este turno";
+    if (!g.deck.length) return "El mazo está vacío";
+    h.push(g.deck.pop());
+    g.drew = true;
+    g.log = (g.log || []).concat("🃏 " + nm + " roba del mazo").slice(-5);
+    return;
+  }
+
+  if (a === "drawDiscard") {
+    if (g.drew) return "Ya robaste en este turno";
+    if (!g.discard.length) return "El pozo está vacío";
+    const taken = g.discard.splice(0, g.discard.length);
+    h.push(...taken);
+    g.drew = true;
+    g.log = (g.log || []).concat("📥 " + nm + " levanta " + taken.length + " carta(s) del pozo").slice(-5);
+    return;
+  }
+
+  if (a === "meld") {
+    if (!g.drew) return "Primero robá una carta";
+    const idxs = (p && p.idxs || []).map(Number).sort((a, b) => b - a);
+    const chosen = idxs.map(i => h[i]).filter(Boolean);
+    if (!brkValidMeld(chosen)) return "Esas cartas no forman una pierna o escalera válida (mín. 3)";
+    idxs.forEach(i => h.splice(i, 1));
+    g.melds.push({ owner: wi, cards: chosen });
+    g.log = (g.log || []).concat("✨ " + nm + " baja un juego (" + chosen.map(brkCardTxt).join(" ") + ")").slice(-5);
+    return;
+  }
+
+  if (a === "discard") {
+    if (!g.drew) return "Primero robá una carta";
+    const idx = +p.idx;
+    const card = h[idx];
+    if (!card) return "Carta inválida";
+    h.splice(idx, 1);
+    g.discard.push(card);
+    g.drew = false;
+    g.lastMove = { pi: wi, card };
+    g.log = (g.log || []).concat("🗑️ " + nm + " descarta " + brkCardTxt(card)).slice(-5);
+
+    if (!h.length) {
+      const team = g.n === 4 ? wi % 2 : wi;
+      if (!g.usedMuerto[team] && g.muertos[team] && g.muertos[team].length) {
+        g.hands[wi] = g.muertos[team].splice(0, g.muertos[team].length);
+        g.usedMuerto[team] = true;
+        g.drew = true;
+        g.log = (g.log || []).concat("🛟 ¡" + nm + " toma el muerto y sigue jugando!").slice(-5);
+        return;
+      }
+      // Cierre: suma puntos de juegos propios y resta mano rival
+      const ownPts = g.melds.filter(m => m.owner === wi).reduce((s, m) => s + m.cards.reduce((x, c) => x + brkCardPts(c), 0), 0);
+      const remPen = g.hands.reduce((s, x, j) => j === wi ? s : s + x.reduce((y, c) => y + brkCardPts(c), 0), 0);
+      g.scores[wi] += ownPts + remPen + 100;
+      g.log = (g.log || []).concat("🏁 " + nm + " cierra la mano (+" + (ownPts + remPen + 100) + " pts)").slice(-5);
+      if (g.scores[wi] >= g.goal) {
+        g.over = { w: wi, why: "alcanzó " + g.scores[wi] + " puntos" };
+        return;
+      }
+      const fresh = brkState(g.players, { goal: g.goal });
+      Object.assign(g, { ...fresh, scores: g.scores, log: g.log });
+      return;
+    }
+
+    g.t = (g.t + 1) % g.n;
+    return;
+  }
+
+  return "Acción inválida";
+}
+
+function brkUI(U, a, p) {
+  U.sel = U.sel || [];
+  if (a === "u_bcard") {
+    const i = U.sel.indexOf(p);
+    if (i >= 0) U.sel.splice(i, 1); else U.sel.push(p);
+  }
+}
+
+function brkBoard(g, U, o) {
+  o = o || {};
+  const viewIdx = o.viewIdx != null ? o.viewIdx : g.t;
+  const h = g.hands[viewIdx] || [];
+  const sel = U.sel || [];
+  const topDisc = g.discard.length ? brkCardTxt(g.discard[g.discard.length - 1]) : "vacío";
+
+  const meldsHtml = g.melds.length
+    ? g.melds.map(m => `<div class="chip"><b>${esc(g.players[m.owner].name)}:</b> ${m.cards.map(brkCardTxt).join(" ")}</div>`).join(" ")
+    : `<span class="mut">Todavía no hay juegos bajados</span>`;
+
+  const handHtml = h.map((c, i) => `<button class="${sel.includes(i) ? "" : "sec"}" data-a="u_bcard" data-p="${i}">${brkCardTxt(c)}</button>`).join(" ");
+
+  return `<div class="pan"><b>Mazo:</b> ${g.deck.length} · <b>Pozo:</b> ${topDisc} (${g.discard.length})<div class="row" style="margin-top:6px">${meldsHtml}</div></div>`
+    + `<div class="pan"><b>Tu mano (${h.length} cartas)</b><div class="row" style="margin-top:6px">${handHtml || "<span class='mut'>Sin cartas</span>"}</div>`
+    + (sel.length ? `<div class="row" style="margin-top:8px"><button data-a="meld" data-p='{"idxs":${JSON.stringify(sel)}}'>Bajar juego (${sel.length})</button>`
+      + (sel.length === 1 ? `<button class="sec" data-a="discard" data-p='{"idx":${sel[0]}}'>Descartar</button>` : "") + `</div>` : "") + `</div>`;
+}
+
+function brkView(g, me, U, o) {
+  o = o || {};
+  const G = GAMES.burako;
+  const mine = G.turnOf(g) === me;
+  const wi = g.players.findIndex(x => x.id === me);
+  const viewIdx = R.mode === "local" ? g.t : (wi >= 0 ? wi : 0);
+  const st = g.over
+    ? `<div class="pan win">🏆 ¡Gana ${esc(g.players[g.over.w].name)}! (${esc(g.over.why)})</div>`
+    : `<div class="pan banner ${mine ? "go" : ""}">${R.mode === "online" ? (mine ? "Tu turno" : "Esperando a " + esc(g.players[g.t].name)) : "Juega " + esc(g.players[g.t].name)} · ${g.drew ? "bajá o descartá" : "robá del mazo o pozo"}</div>`;
+  const sc = `<div class="row">${g.players.map((p, i) => `<div class="pan pl ${!g.over && g.t === i ? "me" : ""}"><b>${esc(p.name)}</b>: ${g.scores[i]} pts</div>`).join("")}</div>`;
+  const ac = g.over
+    ? `<button data-a="rematch">🔁 Revancha</button> <button class="sec" data-a="home">Salir</button>`
+    : (mine && !g.drew ? `<button data-a="drawDeck">🃏 Robar del mazo</button> ${g.discard.length ? `<button class="sec" data-a="drawDiscard">📥 Levantar pozo</button>` : ""}` : "");
+  return `<button class="sec" data-a="home">← Salir</button>` + st + sc + brkBoard(g, U, { ...o, viewIdx }) + `<div class="row">${ac}</div><div class="mut" style="margin-top:8px">${(g.log || []).map(esc).join("<br>")}</div>`;
+}
+
+const BRKL = [
+  { lv: 0, t: "Robar, bajar y descartar", x: `<p>En tu turno primero <b>robás</b> (del mazo o del pozo), opcionalmente <b>bajás juegos</b> de 3 o más cartas (piernas o escaleras) y cerrás tu turno <b>descartando</b> una carta.</p>`,
+    s: [{ q: "Empezá tu turno robando una carta del mazo.", h: "Tocá «Robar del mazo».", mk: [],
+      ok: (m, g) => g.drew ? true : "Tocá «Robar del mazo».", good: "✅ ¡Robaste! Ahora podés bajar un juego o descartar." }] }
+];
+
+function burakoAI(g, level, ti) {
+  if (g.over) return null;
+  if (!g.drew) return { a: "drawDeck" };
+  const h = g.hands[ti] || [];
+  // Busca cualquier trío de cartas válidas en mano
+  if (h.length >= 3) {
+    for (let a = 0; a < h.length; a++) for (let b = a + 1; b < h.length; b++) for (let c = b + 1; c < h.length; c++) {
+      if (brkValidMeld([h[a], h[b], h[c]])) return { a: "meld", p: { idxs: [a, b, c] } };
+    }
+  }
+  const idx = h.length ? (level === 0 ? Math.floor(Math.random() * h.length) : h.length - 1) : 0;
+  return { a: "discard", p: { idx } };
+}
 
 /* ============================ PLATAFORMA ============================ */
 let R={},UI={},db=null,me=null,TUT=null,deferred=null,busy=false,CPUT=null;
